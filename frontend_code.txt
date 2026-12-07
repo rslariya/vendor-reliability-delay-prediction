@@ -1,0 +1,1926 @@
+﻿
+--- FILE: C:\Users\hp\OneDrive\Desktop\ML project\frontend\src\components\ModelComparison.jsx ---
+import {
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  Legend,
+} from 'recharts';
+import { Activity, ShieldCheck, Clock } from 'lucide-react';
+import { SectionHeader, Card, Callout } from './ui';
+import {
+  MODEL_COMPARISON_DELAY,
+  MODEL_COMPARISON_SLA,
+  TIME_BASED_CHECK,
+  GRACE_NOTE,
+} from '../data/projectData';
+
+function MetricCard({ title, rf, lr, note, icon: Icon }) {
+  return (
+    <Card className="p-5">
+      <div className="flex items-start gap-3 mb-4">
+        <div className="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center text-slate-600">
+          <Icon size={16} strokeWidth={2} />
+        </div>
+        <h4 className="font-bold text-navy-900 text-sm">{title}</h4>
+      </div>
+      <div className="flex items-baseline gap-2 mb-3">
+        <span className="text-2xl font-bold text-navy-900">{rf}</span>
+        <span className="text-sm text-slate-500 font-medium">RF</span>
+      </div>
+      <div className="flex items-baseline gap-2 mb-3">
+        <span className="text-2xl font-bold text-slate-400">{lr}</span>
+        <span className="text-sm text-slate-500 font-medium">LogReg</span>
+      </div>
+      <p className="text-[11px] text-slate-500 leading-relaxed">{note}</p>
+    </Card>
+  );
+}
+
+export default function ModelComparison() {
+  const delayData = [
+    { name: 'ROC-AUC', rf: 0.845, lr: 0.761 },
+    { name: 'PR-AUC', rf: 0.364, lr: 0.252 },
+    { name: 'F1 Score', rf: 0.427, lr: 0.352 },
+    { name: 'Recall', rf: 0.811, lr: 0.727 },
+  ];
+  const slaData = [
+    { name: 'ROC-AUC', rf: 0.867, lr: 0.784 },
+    { name: 'PR-AUC', rf: 0.293, lr: 0.211 },
+    { name: 'F1 Score', rf: 0.350, lr: 0.274 },
+    { name: 'Recall', rf: 0.791, lr: 0.743 },
+  ];
+
+  return (
+    <section id="model-comparison" className="section" aria-labelledby="model-heading">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <SectionHeader
+          title="Model Evaluation: Random Forest vs Logistic Regression"
+          subtitle="Same grouped 80/20 test set (2,074 unseen shipments). PR-AUC is the deciding metric for these imbalanced tasks (baseline PR-AUC = share of positives)."
+        />
+
+        <div className="grid lg:grid-cols-2 gap-8 mb-10">
+          <div>
+            <h3 className="font-bold text-navy-900 text-lg mb-4">Delay prediction â€” test metrics</h3>
+            <ResponsiveContainer width="100%" height={300}>
+              <BarChart data={delayData}>
+                <CartesianGrid vertical dashed={false} stroke="#F1F5F9" />
+                <XAxis dataKey="name" tick={{ fontSize: 12, fill: '#64748B' }} />
+                <YAxis hide domain={[0, 1]} tick={{ fontSize: 10, fill: '#94A3B8' }} />
+                <Tooltip
+                  content={({ active, payload }) => {
+                    if (active && payload && payload.length) {
+                      const { name, value, payload: p } = payload[0];
+                      const label = p.model === 'rf' ? 'Random Forest' : 'Logistic Regression';
+                      return (
+                        <div className="chart-tooltip-bg">
+                          <p className="text-xs font-semibold text-slate-900">{label}</p>
+                          <p className="text-sm font-bold text-navy-900">{name}: {(value * 100).toFixed(1)}%</p>
+                        </div>
+                      );
+                    }
+                    return null;
+                  }}
+                />
+                <Bar dataKey="rf" fill="#0F172A" radius={[2, 2, 2, 2]} />
+                <Bar dataKey="lr" fill="#CBD5E1" radius={[2, 2, 2, 2]} />
+                <Legend verticalAlign="top" align="right" height={36} />
+              </BarChart>
+            </ResponsiveContainer>
+            <p className="text-xs text-slate-500 mt-3">
+        {/* Headline numbers */}
+        <div className="grid gap-4 mb-10 md:grid-cols-3">
+          <MetricCard
+            title="Delay ROC-AUC"
+            rf="0.845"
+            lr="0.761"
+            note="Notebook first pass. Tuned RF reaches 0.851 (report)."
+            icon={Activity}
+          />
+          <MetricCard
+            title="SLA-breach ROC-AUC"
+            rf="0.867"
+            lr="0.784"
+            note="Notebook first pass. Tuned RF reaches 0.868 (report)."
+            icon={ShieldCheck}
+          />
+          <MetricCard
+            title="Future-data check"
+            rf="0.822"
+            lr="â€”"
+            note="Train â‰¤ 2013, test 2014â€“15 (SLA breach: 0.844). Skill holds on newer data."
+            icon={Clock}
+          />
+        </div>
+              Dark navy = Random Forest Â· slate = Logistic Regression Â· hover for exact values.
+            </p>
+          </div>
+          <div>
+            <h3 className="font-bold text-navy-900 text-lg mb-4">SLA-breach prediction â€” test metrics</h3>
+            <ResponsiveContainer width="100%" height={300}>
+              <BarChart data={slaData}>
+                <CartesianGrid vertical dashed={false} stroke="#F1F5F9" />
+                <XAxis dataKey="name" tick={{ fontSize: 12, fill: '#64748B' }} />
+                <YAxis hide domain={[0, 1]} tick={{ fontSize: 10, fill: '#94A3B8' }} />
+                <Tooltip
+                  content={({ active, payload }) => {
+                    if (active && payload && payload.length) {
+                      const { name, value, payload: p } = payload[0];
+                      const label = p.model === 'rf' ? 'Random Forest' : 'Logistic Regression';
+                      return (
+                        <div className="chart-tooltip-bg">
+                          <p className="text-xs font-semibold text-slate-900">{label}</p>
+                          <p className="text-sm font-bold text-navy-900">{name}: {(value * 100).toFixed(1)}%</p>
+                        </div>
+                      );
+                    }
+                    return null;
+                  }}
+                />
+                <Bar dataKey="rf" fill="#0F172A" radius={[2, 2, 2, 2]} />
+                <Bar dataKey="lr" fill="#CBD5E1" radius={[2, 2, 2, 2]} />
+                <Legend verticalAlign="top" align="right" height={36} />
+              </BarChart>
+            </ResponsiveContainer>
+            <p className="text-xs text-slate-500 mt-3">
+              Dark navy = Random Forest Â· slate = Logistic Regression Â· hover for exact values.
+            </p>
+          </div>
+        </div>
+        {/* Full tables */}
+        <div className="grid lg:grid-cols-2 gap-8 mb-10">
+          <Card className="h-full">
+            <h3 className="font-bold text-navy-900 text-lg mb-4">Delay prediction â€” full comparison</h3>
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm text-left border-collapse">
+                <thead>
+                  <tr className="bg-slate-50 border-b border-slate-200">
+                    <th className="px-4 py-2.5 text-xs font-semibold text-slate-500 uppercase">Model</th>
+                    <th className="px-4 py-2.5 text-xs font-semibold text-slate-500 uppercase text-right">ROC-AUC</th>
+                    <th className="px-4 py-2.5 text-xs font-semibold text-slate-500 uppercase text-right">PR-AUC</th>
+                    <th className="px-4 py-2.5 text-xs font-semibold text-slate-500 uppercase text-right">F1</th>
+                    <th className="px-4 py-2.5 text-xs font-semibold text-slate-500 uppercase text-right">Recall</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {MODEL_COMPARISON_DELAY.map((m) => (
+                    <tr key={m.model} className="border-b border-slate-100 hover:bg-slate-50">
+                      <td className="px-4 py-2.5 font-medium text-navy-900">{m.model}</td>
+                      <td className="px-4 py-2.5 text-right text-slate-700">{m.rocAuc}</td>
+                      <td className="px-4 py-2.5 text-right text-slate-700">{m.prAuc}</td>
+                      <td className="px-4 py-2.5 text-right text-slate-700">{m.f1 ?? 'â€”'}</td>
+                      <td className="px-4 py-2.5 text-right text-slate-700">{m.recall ?? 'â€”'}</td>
+                    </tr>
+                  ))}
+                  <tr className="bg-amber-50 border-b border-amber-100">
+                    <td className="px-4 py-2.5 font-medium text-amber-900">Baseline (always on time)</td>
+                    <td className="px-4 py-2.5 text-right text-amber-900">0.500</td>
+                    <td className="px-4 py-2.5 text-right text-amber-900">0.115</td>
+                    <td className="px-4 py-2.5 text-right text-amber-900">0.000</td>
+                    <td className="px-4 py-2.5 text-right text-amber-900">0.000</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p className="text-[11px] text-slate-500 mt-3 leading-relaxed">
+              Notebook first pass: RF ROC-AUC 0.845 / PR-AUC 0.364 vs LogReg 0.761 / 0.252. Report tuned table: RF
+              0.851 / 0.380 vs LogReg 0.784 / 0.252.
+            </p>
+          </Card>
+          <Card className="h-full">
+            <h3 className="font-bold text-navy-900 text-lg mb-4">SLA-breach prediction â€” full comparison</h3>
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm text-left border-collapse">
+                <thead>
+                  <tr className="bg-slate-50 border-b border-slate-200">
+                    <th className="px-4 py-2.5 text-xs font-semibold text-slate-500 uppercase">Model</th>
+                    <th className="px-4 py-2.5 text-xs font-semibold text-slate-500 uppercase text-right">ROC-AUC</th>
+                    <th className="px-4 py-2.5 text-xs font-semibold text-slate-500 uppercase text-right">PR-AUC</th>
+                    <th className="px-4 py-2.5 text-xs font-semibold text-slate-500 uppercase text-right">F1</th>
+                    <th className="px-4 py-2.5 text-xs font-semibold text-slate-500 uppercase text-right">Recall</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {MODEL_COMPARISON_SLA.map((m) => (
+                    <tr key={m.model} className="border-b border-slate-100 hover:bg-slate-50">
+                      <td className="px-4 py-2.5 font-medium text-navy-900">{m.model}</td>
+                      <td className="px-4 py-2.5 text-right text-slate-700">{m.rocAuc}</td>
+                      <td className="px-4 py-2.5 text-right text-slate-700">{m.prAuc}</td>
+                      <td className="px-4 py-2.5 text-right text-slate-700">{m.f1 ?? 'â€”'}</td>
+                      <td className="px-4 py-2.5 text-right text-slate-700">{m.recall ?? 'â€”'}</td>
+                    </tr>
+                  ))}
+                  <tr className="bg-amber-50 border-b border-amber-100">
+                    <td className="px-4 py-2.5 font-medium text-amber-900">Baseline (always on time)</td>
+                    <td className="px-4 py-2.5 text-right text-amber-900">0.500</td>
+                    <td className="px-4 py-2.5 text-right text-amber-900">0.071</td>
+                    <td className="px-4 py-2.5 text-right text-amber-900">0.000</td>
+                    <td className="px-4 py-2.5 text-right text-amber-900">0.000</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p className="text-[11px] text-slate-500 mt-3 leading-relaxed">
+              Notebook first pass: RF ROC-AUC 0.867 / PR-AUC 0.293 vs LogReg 0.784 / 0.211. Report tuned table: RF
+              0.868 / 0.299 vs LogReg 0.784 / 0.211.
+            </p>
+          </Card>
+        </div>
+
+        <Callout type="warn" title="Grace-period sensitivity (SLA definition)">
+          {GRACE_NOTE}
+        </Callout>
+      </div>
+    </section>
+  );
+}
+
+--- FILE: C:\Users\hp\OneDrive\Desktop\ML project\frontend\src\components\ModelPipeline.jsx ---
+import { ArrowRight, ShieldCheck, Database, Split, Clock, Zap } from 'lucide-react';
+import { SectionHeader, Card } from './ui';
+import { PIPELINE_STEPS } from '../data/projectData';
+
+const stepIcons = {
+  1: Database,
+  2: ShieldCheck,
+  3: Split,
+  4: Clock,
+  5: Zap,
+};
+
+export default function ModelPipeline() {
+  return (
+    <section id="modeling" className="section">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <SectionHeader
+          title="Leak-Free Predictive Modeling"
+          subtitle="Objective 3 â€” Delay & SLA-breach prediction with a methodology built to avoid misleading scores."
+        />
+
+        <Card className="mb-10">
+          <p className="text-sm text-slate-600 mb-6 leading-relaxed">
+            Only information known <em>before</em> delivery may enter the model. Targets derived from delivery dates
+            (Delivered to Client Date, Delivery Recorded Date, Delay_Days) are outcomes and are never used as inputs.
+          </p>
+          <div className="relative -mx-6">
+            <div className="flex items-center gap-4 overflow-x-auto pb-8 no-scrollbar snap-mandatory xs:snap-center lg:static lg:overflow-visible lg:-mx-0 lg:pb-0">
+              {PIPELINE_STEPS.map((step) => {
+                const Icon = stepIcons[step.n];
+                return (
+                  <div
+                    key={step.n}
+                    className="snap-start shrink-0 lg:snap-auto lg:w-full lg:max-w-[220px] animate-slide-up"
+                    style={{ animationDelay: `${step.n * 100}ms` }}
+                  >
+                    <div className="flex items-center justify-between mb-4">
+                      <div className="w-10 h-10 rounded-xl bg-navy-900 flex items-center justify-center text-white font-bold shadow-lg">
+                        <Icon size={20} strokeWidth={2} />
+                      </div>
+                      {step.n < PIPELINE_STEPS.length && (
+                        <div className="w-6 h-1 bg-slate-200 hidden lg-block" />
+                      )}
+                    </div>
+                    <h4 className="font-bold text-navy-900 text-sm mb-2">
+                      Step {step.n}: {step.title}
+                    </h4>
+                    <p className="text-xs text-slate-600 leading-relaxed">{step.detail}</p>
+                  </div>
+                );
+              })}
+            </div>
+            <div className="absolute inset-x-0 top-1/4 h-1 bg-slate-200 hidden lg:block" />
+          </div>
+        </Card>
+
+        <div className="grid md:grid-cols-3 gap-6 mb-10">
+          {[
+            { label: 'Train rows', value: '8250', desc: '80% of deliveries' },
+            { label: 'Test rows', value: '2074', desc: '20% of deliveries (unseen)' },
+            { label: 'Delay rate', value: '11.5%', desc: 'Identical in train & test â€” no shift' },
+          ].map((item) => (
+            <Card key={item.label} className="p-5">
+              <p className="text-2xl font-bold text-navy-900">{item.value}</p>
+              <p className="text-xs text-slate-500 mt-1">{item.label}</p>
+              <p className="text-[11px] text-slate-400 mt-2">{item.desc}</p>
+            </Card>
+          ))}
+        </div>
+
+        <Callout type="info" title="Grouped split prevents duplicate-row leakage">
+          Many rows share the same delivery (ASN/DN #). A plain random split would put near-identical rows in both train
+          and test and inflate scores. The grouped split keeps each delivery entirely on one side, and missing weights are
+          imputed with the train median only â€” after the split.
+        </Callout>
+      </div>
+    </section>
+  );
+}
+
+--- FILE: C:\Users\hp\OneDrive\Desktop\ML project\frontend\src\components\Navbar.jsx ---
+import { useState, useEffect, useRef } from 'react';
+import {
+  LayoutDashboard,
+  BarChart3,
+  ShieldAlert,
+  PieChart,
+  Bot,
+  Scout,
+  Target,
+  AlertTriangle,
+  FileText,
+  ChevronLeft,
+  ChevronRight,
+  Menu,
+  X,
+} from 'lucide-react';
+import { NavLink } from './ui';
+
+const sections = [
+  { id: 'overview', label: 'Executive Overview', Icon: LayoutDashboard },
+  { id: 'vendors', label: 'Vendor Scorecard', Icon: ShieldAlert },
+  { id: 'modeling', label: 'Predictive Modeling', Icon: Bot },
+  { id: 'risk', label: 'Risk Tiers & Simulator', Icon: Target },
+  { id: 'shap', label: 'SHAP & Recommendations', Icon: FileText },
+];
+
+export default function Navbar() {
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState('overview');
+
+  useEffect(() => {
+    const onScroll = () => {
+      const y = window.scrollY;
+      let current = sections[0].id;
+      for (const s of sections) {
+        const el = document.getElementById(s.id);
+        if (el && y >= el.offsetTop - 120) current = s.id;
+      }
+      setActive(current);
+    };
+    window.addEventListener('scroll', onScroll);
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  const scrollTo = (id) => {
+    const el = document.getElementById(id);
+    if (el) el.scrollIntoView({ behavior: 'smooth' });
+    setOpen(false);
+  };
+
+  return (
+    <nav className="fixed top-0 z-50 w-full bg-white/80 backdrop-blur-md border-b border-slate-200">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex items-center justify-between h-16">
+          <div className="flex items-center gap-2">
+            <div className="w-8 h-8 rounded-lg bg-navy-900 flex items-center justify-center text-white font-bold">
+              SC
+            </div>
+            <span className="font-bold text-navy-900 tracking-tight">SCMS Risk Analytics</span>
+          </div>
+          <div className="hidden md:flex items-center gap-6">
+            {sections.map((s) => (
+              <NavLink
+                key={s.id}
+                to={`#${s.id}`}
+                active={active === s.id}
+                Icon={s.Icon}
+                onClick={() => scrollTo(s.id)}
+              >
+                {s.label}
+              </NavLink>
+            ))}
+          </div>
+          <button
+            className="md:hidden p-2 text-slate-600 hover:text-navy-900"
+            onClick={() => setOpen(!open)}
+            aria-label="Open menu"
+          >
+            {open ? <X size={24} strokeWidth={2.5} /> : <Menu size={24} strokeWidth={2.5} />}
+          </button>
+        </div>
+      </div>
+      {open && (
+        <div className="md:hidden border-b border-slate-200 bg-white">
+          <div className="max-w-7xl mx-auto px-4 py-4 space-y-2">
+            {sections.map((s) => (
+              <button
+                key={s.id}
+                onClick={() => scrollTo(s.id)}
+                className={`w-full text-left px-4 py-3 rounded-xl transition-all ${
+                  active === s.id
+                    ? 'bg-emerald-50 text-emerald-700 font-medium'
+                    : 'text-slate-600 hover:bg-slate-100 hover:text-navy-900'
+                }`}
+              >
+                {s.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+    </nav>
+  );
+}
+
+--- FILE: C:\Users\hp\OneDrive\Desktop\ML project\frontend\src\components\OverviewSection.jsx ---
+import { useState } from 'react';
+import {
+  ResponsiveContainer,
+  PieChart,
+  Pie,
+  Tooltip,
+  Cell,
+  Label,
+} from 'recharts';
+import { Clock, ArrowUp, AlertCircle, ShieldAlert, Package } from 'lucide-react';
+import { SectionHeader, KpiCard, Callout } from './ui';
+import { KPIS, TIMELINESS, META } from '../data/projectData';
+
+const RADIAN = (Math.PI * 2) / 100;
+const formatValue = (value) => value.toFixed(1) + '%';
+
+const CustomTooltip = ({ active, payload }) => {
+  if (active && payload && payload.length) {
+    const { name, value } = payload[0];
+    return (
+      <div className="chart-tooltip-bg">
+        <p className="text-xs font-semibold text-slate-900">{name}</p>
+        <p className="text-sm font-bold text-navy-900">{formatValue(value)} of shipments</p>
+      </div>
+    );
+  }
+  return null;
+};
+
+const IconMap = {
+  Package,
+  Clock,
+  ArrowUp,
+  AlertCircle,
+  ShieldAlert,
+};
+
+export default function OverviewSection() {
+  const [activeIndex, setActiveIndex] = useState(0);
+
+  return (
+    <section id="overview" className="section">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        {/* Hero header */}
+        <div className="mb-12">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-semibold mb-4 border border-emerald-100">
+            <Package size={14} strokeWidth={2} /> Objective 1 â€” Delivery Performance Baseline
+          </div>
+          <h1 className="text-4xl md:text-6xl font-bold text-navy-900 mb-4 tracking-tight text-balance">
+            Supply Chain Delivery &amp; Delay Risk at a Glance
+          </h1>
+          <p className="text-slate-600 text-lg max-w-2xl">
+            {META.shipments.toLocaleString()} health-commodity shipments ({META.years}) across
+            {META.vendors} unique vendors. The dataset separates SCMS&rsquo;s own warehouse
+            ({META.internalWarehouse}, about half of all rows) from external vendors &mdash; they are analysed separately
+            because they behave very differently.
+          </p>
+        </div>
+
+        {/* KPI cards */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-5 mb-12">
+          {KPIS.map((kpi, i) => (
+            <KpiCard key={kpi.label} Icon={IconMap[kpi.icon]} color={kpi.color} {...kpi} />
+          ))}
+        </div>
+        <div className="grid lg:grid-cols-2 gap-9 items-start">
+          <div className="card">
+            <div className="flex items-start gap-3 mb-6">
+              <PieChart size={32} className="text-navy-900">
+                <Pie
+                  data={[{ value: TIMELINESS[0].value }]}
+                  dataKey="value"
+                  cx={16}
+                  cy={16}
+                  outerRadius={14}
+                  fill="#0F172A"
+                />
+              </PieChart>
+              <div>
+                <h3 className="font-bold text-navy-900 text-lg">61.3% on schedule</h3>
+                <p className="text-sm text-slate-600">Delivered exactly on the scheduled date (Delay_Days = 0).</p>
+              </div>
+            </div>
+            <div className="flex items-start gap-3 mb-6">
+              <PieChart size={32} className="text-emerald-600">
+                <Pie
+                  data={[{ value: TIMELINESS[1].value }]}
+                  dataKey="value"
+                  cx={16}
+                  cy={16}
+                  outerRadius={14}
+                  fill="#059669"
+                />
+              </PieChart>
+              <div>
+                <h3 className="font-bold text-navy-900 text-lg">27.3% early</h3>
+                <p className="text-sm text-slate-600">Delivered ahead of schedule (Delay_Days &lt; 0).</p>
+              </div>
+            </div>
+            <div className="flex items-start gap-3">
+              <PieChart size={32} className="text-coral-600">
+                <Pie
+                  data={[{ value: TIMELINESS[2].value }]}
+                  dataKey="value"
+                  cx={16}
+                  cy={16}
+                  outerRadius={14}
+                  fill="#EF4444"
+                />
+              </PieChart>
+              <div>
+                <h3 className="font-bold text-navy-900 text-lg">11.5% delayed</h3>
+                <p className="text-sm text-slate-600">Delivered after the scheduled date (Delay_Days &gt; 0).</p>
+              </div>
+            </div>
+          </div>
+
+          <div className="card h-full">
+            <div className="flex flex-col lg:flex-row lg:items-center gap-6 mb-6">
+              <div className="w-full lg:w-1/2">
+                <ResponsiveContainer width="100%" height={260}>
+                  <PieChart>
+                    <Tooltip content={<CustomTooltip />} />
+                    <Pie
+                      data={TIMELINESS}
+                      dataKey="value"
+                      nameKey="name"
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={70}
+                      outerRadius={110}
+                      fill="#888"
+                      onMouseEnter={(e) => setActiveIndex(e.data.index)}
+                      onMouseLeave={() => setActiveIndex(-1)}
+                    >
+                      {TIMELINESS.map((entry, index) => (
+                        <Cell key={`cell-${index}`} fill={entry.color} />
+                      ))}
+                      <Label
+                        value={activeIndex >= 0 ? TIMELINESS[activeIndex].value : '100%'}
+                        position="center"
+                        fill="#0F172A"
+                        style={{ fontSize: 20, fontWeight: 700 }}
+                      />
+                      <Label
+                        value={
+                          activeIndex >= 0
+                            ? TIMELINESS[activeIndex].name
+                            : 'Delivery Timeliness'
+                        }
+                        position="center"
+                        dy={24}
+                        fill="#64748B"
+                        style={{ fontSize: 13 }}
+                      />
+                    </Pie>
+                  </PieChart>
+                </ResponsiveContainer>
+              </div>
+              <div className="w-full lg:w-1/2 space-y-3">
+                {TIMELINESS.map((entry, i) => (
+                  <div
+                    key={entry.name}
+                    className={`flex items-center gap-3 ${
+                      activeIndex === i ? 'bg-slate-50/50 rounded-xl p-3' : ''
+                    }`}
+                  >
+                    <div className={`w-3 h-3 rounded-full ${entry.color === '#EF4444' ? 'bg-coral-500' : entry.color === '#10B981' ? 'bg-emerald-500' : 'bg-emerald-600'}`} />
+                    <span className="text-sm font-medium text-navy-900">{entry.name}</span>
+                    <span className="ml-auto text-sm font-bold text-navy-900">{entry.value}%</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <Callout type="warn" title="SLA breach definition">
+              SLA breach = more than 7 days late (one-week grace). {META.shipments.toLocaleString()} Ã—
+              7.4% &asymp; 764 shipments breached the SLA. The grace period is a project assumption
+              (SLA_GRACE_DAYS = 7) and can be changed in the notebook &mdash; see the grace-period note
+              in the Modeling section.
+            </Callout>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+--- FILE: C:\Users\hp\OneDrive\Desktop\ML project\frontend\src\components\RiskSimulator.jsx ---
+import { useState } from 'react';
+import { Target, SlidersHorizontal, Info } from 'lucide-react';
+import { Card, Callout } from './ui';
+import { RISK_TIERS } from '../data/projectData';
+
+const MODES = [
+  { label: 'Air (fastest)', value: 'air', riskAdd: 0 },
+  { label: 'Truck', value: 'truck', riskAdd: 8 },
+  { label: 'Ocean (slowest)', value: 'ocean', riskAdd: 14 },
+];
+
+const VENDOR_TIERS = [
+  { label: 'Top-tier (score 95â€“100)', value: 'top', riskAdd: -8 },
+  { label: 'Mid-tier (score 90â€“94)', value: 'mid', riskAdd: 2 },
+  { label: 'Bottom-tier (Cipla, Aurobindo, Orgenics)', value: 'bottom', riskAdd: 14 },
+];
+
+const BUFFER_OPTIONS = [
+  { label: 'Tight (< 7 days)', value: 16 },
+  { label: 'Moderate (7â€“14 days)', value: 8 },
+  { label: 'Generous (> 14 days)', value: -4 },
+];
+
+const WEIGHT_OPTIONS = [
+  { label: 'Light (< 5 kg)', value: -2 },
+  { label: 'Medium (5â€“50 kg)', value: 3 },
+  { label: 'Heavy (> 50 kg)', value: 10 },
+];
+
+const tierFor = (p) => (p < 20 ? 'Low Risk' : p < 50 ? 'Medium Risk' : 'High Risk');
+const tierStyle = (tier) => {
+  if (tier === 'Low Risk') return { bg: 'bg-emerald-50', border: 'border-emerald-200', text: 'text-emerald-800', dot: 'bg-emerald-500' };
+  if (tier === 'Medium Risk') return { bg: 'bg-amber-50', border: 'border-amber-200', text: 'text-amber-800', dot: 'bg-amber-500' };
+  return { bg: 'bg-coral-50', border: 'border-coral-200', text: 'text-coral-800', dot: 'bg-coral-500' };
+};
+
+const actions = {
+  'Low Risk': 'Routine handling. No expediting needed; standard tracking is sufficient.',
+  'Medium Risk':
+    'Add to the weekly buffer review. Confirm the scheduled date with the vendor and consider safety stock for the destination.',
+  'High Risk':
+    'Proactive triage: escalate to the planner, consider expedited mode or split shipment, pre-position buffer stock, and monitor weekly until delivery.',
+};
+
+function RangeSlider({ value, onValueChange, min, max, step }) {
+  return (
+    <input
+      type="range"
+      min={min}
+      max={max}
+      step={step}
+      value={value}
+      onChange={(e) => onValueChange(Number(e.target.value))}
+      className="w-full h-1.5 bg-slate-600/60 rounded-lg appearance-none cursor-pointer accent-emerald-500"
+    />
+  );
+}
+
+export default function RiskSimulator() {
+  const [buffer, setBuffer] = useState(BUFFER_OPTIONS[1].value);
+  const [weight, setWeight] = useState(WEIGHT_OPTIONS[1].value);
+  const [mode, setMode] = useState(MODES[1].value);
+  const [vendorTier, setVendorTier] = useState(VENDOR_TIERS[1].value);
+  const [countryRisk, setCountryRisk] = useState(0);
+
+  const riskAdd = {
+    buffer: Number(buffer),
+    weight: Number(weight),
+    mode: Number(MODES.find((m) => m.value === mode)?.riskAdd),
+    vendor: Number(VENDOR_TIERS.find((v) => v.value === vendorTier)?.riskAdd),
+    country: countryRisk,
+  };
+
+  const base = 12; // overall late rate 11.5% â‰ˆ 12
+  const raw = base + riskAdd.buffer + riskAdd.weight + riskAdd.mode + riskAdd.vendor + riskAdd.country;
+  const probability = Math.min(95, Math.max(5, raw));
+  const tier = tierFor(probability);
+  const style = tierStyle(tier);
+  const tierData = RISK_TIERS.find((t) => t.level === tier);
+
+  return (
+    <section id="risk-simulator" className="section">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <SectionHeader
+          title="What-If Shipment Risk Estimator"
+          subtitle="Objective 4 â€” Interactive risk simulator. Adjust shipment attributes to see the estimated delay-risk tier and recommended action."
+        />
+
+        <div className="grid lg:grid-cols-12 gap-9">
+          {/* Controls */}
+          <div className="lg:col-span-5 what-if-panel">
+            <div className="flex items-center gap-2 mb-6">
+              <div className="w-9 h-9 rounded-xl bg-emerald-500/10 flex items-center justify-center text-emerald-600">
+                <SlidersHorizontal size={20} strokeWidth={2} />
+              </div>
+              <h3 className="font-bold text-white text-lg">Estimate delay risk</h3>
+              <Info size={16} className="text-emerald-400" />
+            </div>
+            <p className="text-slate-300 text-sm mb-8">
+              Scores are driven by the project's top predictive drivers (schedule buffer, weight, mode, vendor history,
+              destination country). This is a screening estimator based on the project's driver analysis, not the trained
+              model itself.
+            </p>
+
+            <div className="space-y-7">
+              <div>
+                <div className="flex items-center justify-between mb-2">
+                  <label className="text-sm font-medium text-slate-200">Schedule buffer (lead time)</label>
+                  <span className="text-xs text-emerald-400 font-mono">{BUFFER_OPTIONS.find((b) => b.value === buffer)?.label}</span>
+                </div>
+                <RangeSlider
+                  value={buffer}
+                  onValueChange={setBuffer}
+                  min={-4}
+                  max={16}
+                  step={4}
+                />
+              </div>
+              <div>
+                <div className="flex items-center justify-between mb-2">
+                  <label className="text-sm font-medium text-slate-200">Shipment mode</label>
+                </div>
+                <div className="flex gap-2">
+                  {MODES.map((m) => (
+                    <button
+                      key={m.label}
+                      onClick={() => setMode(m.value)}
+                      className={`flex-1 py-2 rounded-lg border text-xs font-medium transition-all ${
+                        mode === m.value
+                          ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300'
+                          : 'bg-slate-800/50 border-slate-700 text-slate-400 hover:border-slate-500'
+                      }`}
+                    >
+                      {m.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between mb-2">
+                  <label className="text-sm font-medium text-slate-200">Vendor tier (reliability)</label>
+                </div>
+                <div className="flex gap-2">
+                  {VENDOR_TIERS.map((v) => (
+                    <button
+                      key={v.label}
+                      onClick={() => setVendorTier(v.value)}
+                      className={`flex-1 py-2 rounded-lg border text-xs font-medium leading-tight transition-all ${
+                        vendorTier === v.value
+                          ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300'
+                          : 'bg-slate-800/50 border-slate-700 text-slate-400 hover:border-slate-500'
+                      }`}
+                    >
+                      {v.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between mb-2">
+                  <label className="text-sm font-medium text-slate-200">
+                    Destination risk (country)
+                  </label>
+                  <span className="text-xs text-emerald-400 font-mono">{countryRisk >= 0 ? '+' : ''}{countryRisk} pts</span>
+                </div>
+                <RangeSlider
+                  value={countryRisk}
+                  onValueChange={setCountryRisk}
+                  min={-6}
+                  max={18}
+                  step={2}
+                />
+              </div>
+
+              <div className="pt-4 border-t border-slate-700/50">
+                <div className="flex items-center justify-between text-xs text-slate-400 mb-2">
+                  <span>Estimated delay probability</span>
+                  <span className="font-bold text-white">{probability}%</span>
+                </div>
+                <div className="h-2 bg-slate-700/50 rounded-lg overflow-hidden">
+                  <div
+                    className={`h-full ${probability < 20 ? 'bg-emerald-500' : probability < 50 ? 'bg-amber-500' : 'bg-coral-500'}`}
+                    style={{ width: `${probability}%` }}
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+          {/* Result */}
+          <div className="lg:col-span-7">
+            <Card className="h-full flex flex-col">
+              <div className="flex items-center justify-between mb-6">
+                <h3 className="font-bold text-navy-900 text-lg">Estimated risk tier</h3>
+                <div className={`w-12 h-12 rounded-2xl flex items-center justify-center font-bold text-white shadow-lg ${
+                  style.dot
+                }`}>
+                  {tier === 'Low Risk' ? 'L' : tier === 'Medium Risk' ? 'M' : 'H'}
+                </div>
+              </div>
+              <div className={`p-5 rounded-xl mb-6 ${style.bg} ${style.border}`}>
+                <div className="flex items-baseline gap-2 mb-1">
+                  <span className="text-5xl font-bold text-navy-900">{probability}%</span>
+                  <span className="text-sm font-medium text-slate-500">delay probability</span>
+                </div>
+                <div className={`font-bold text-lg ${style.text} uppercase tracking-wider`}>
+                  {tier}
+                </div>
+                <p className="text-sm text-slate-600 mt-2 leading-relaxed">
+                  {tierData.description}
+                </p>
+              </div>
+              <div className="mb-6">
+                <h4 className="font-bold text-navy-900 text-sm mb-3 flex items-center gap-2">
+                  <Target size={16} strokeWidth={2} /> Recommended action
+                </h4>
+                <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-700 leading-relaxed">
+                  {actions[tier]}
+                </div>
+              </div>
+              <div className="mt-auto pt-6 border-t border-slate-200">
+                <Callout type="info" title="How the estimate works">
+                  Starts from the overall late rate (~11.5%) and adds driver points from the project's SHAP/permutation
+                  analysis: tight schedule buffers, Ocean freight, heavy weight, bottom-tier vendors (Cipla, Aurobindo,
+                  Orgenics) and high-risk destinations (South Africa, Congo DRC) all push the tier up. The thresholds
+                  mirror the project's risk levels: &lt; 20% Low, 20â€“50% Medium, â‰¥ 50% High.
+                </Callout>
+              </div>
+            </Card>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+--- FILE: C:\Users\hp\OneDrive\Desktop\ML project\frontend\src\components\RiskTiers.jsx ---
+import { ShieldCheck, AlertTriangle, AlertCircle, Users } from 'lucide-react';
+import { SectionHeader, Card, Callout } from './ui';
+import { RISK_TIERS, RISK_TIER_NOTE } from '../data/projectData';
+
+export default function RiskTiers() {
+  return (
+    <section id="risk-tiers" className="section">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <SectionHeader
+          title="Shipment Risk Tiers"
+          subtitle="Objective 4 â€” Actionable risk stratification. Combined risk = average of delay probability and SLA-breach probability (Random Forest, unseen test set of 2,074 shipments)."
+        />
+
+        <div className="grid gap-5 md:grid-cols-3 mb-10">
+          {RISK_TIERS.map((tier) => (
+            <Card
+              key={tier.level}
+              className={`group relative p-6 md:p-8 border-l-4 border-transparent ${
+                tier.level === 'High Risk'
+                  ? 'border-coral-500 shadow-card-hover'
+                  : tier.level === 'Medium Risk'
+                  ? 'border-amber-500 shadow-card-hover'
+                  : 'border-emerald-500 shadow-card-hover'
+              }`}
+            >
+              <div className="flex items-center justify-between mb-4">
+                <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-white ${
+                  tier.level === 'High Risk' ? 'bg-coral-500' : tier.level === 'Medium Risk' ? 'bg-amber-500' : 'bg-emerald-500'
+                }`}>
+                  {tier.level === 'High Risk' ? 'H' : tier.level === 'Medium Risk' ? 'M' : 'L'}
+                </div>
+                <span
+                  className={`text-xs font-bold uppercase border px-2 py-0.5 rounded ${
+                    tier.level === 'High Risk'
+                      ? 'bg-coral-50 text-coral-700 border-coral-200'
+                      : tier.level === 'Medium Risk'
+                      ? 'bg-amber-50 text-amber-700 border-amber-200'
+                      : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                  }`}
+                >
+                  {tier.range}
+                </span>
+              </div>
+              <div className="flex items-baseline gap-1 mb-3">
+                <span className="text-4xl font-bold text-navy-900">{tier.shipments}</span>
+                <span className="text-sm text-slate-500 font-medium">test shipments</span>
+              </div>
+              <p className="text-xs uppercase tracking-wider text-slate-500 font-semibold mb-4">
+                {tier.share}% of test set
+              </p>
+              <div className="space-y-3">
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-slate-600">Actual delay rate</span>
+                  <span className={`font-bold ${tier.level === 'High Risk' ? 'text-coral-700' : tier.level === 'Medium Risk' ? 'text-amber-700' : 'text-emerald-700'}`}>
+                    {tier.actualDelay}%
+                  </span>
+                </div>
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-slate-600">Actual SLA-breach rate</span>
+                  <span className={`font-bold ${tier.level === 'High Risk' ? 'text-coral-700' : tier.level === 'Medium Risk' ? 'text-amber-700' : 'text-emerald-700'}`}>
+                    {tier.actualSla}%
+                  </span>
+                </div>
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-slate-600">Overall late rate</span>
+                  <span className="text-slate-700 font-medium">11.5%</span>
+                </div>
+              </div>
+              <p className="text-xs text-slate-600 mt-5 leading-relaxed">{tier.description}</p>
+            </Card>
+          ))}
+        </div>
+
+        <Callout type="info" title="How to read these tiers">
+          {RISK_TIER_NOTE} The separation is real on unseen data: High-Risk shipments were actually late 28.2% of the
+          time vs 0.7% for Low Risk â€” a 40Ã— difference â€” so the tiers are useful for triage.
+        </Callout>
+      </div>
+    </section>
+  );
+}
+
+--- FILE: C:\Users\hp\OneDrive\Desktop\ML project\frontend\src\components\ShapSection.jsx ---
+import {
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  Cell,
+} from 'recharts';
+import { Zap, TrendingUp, AlertTriangle, Layers } from 'lucide-react';
+import { SectionHeader, Card, Callout } from './ui';
+import { SHAP_FEATURES, SHAP_EXAMPLES, DELAY_DRIVERS, OVERALL_LATE_RATE, RECOMMENDATIONS } from '../data/projectData';
+
+export default function ShapSection() {
+  return (
+    <section id="shap" className="section">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <SectionHeader
+          title="SHAP Explainability & Strategic Recommendations"
+          subtitle="Objective 5 â€” Why shipments get delayed (root-cause drivers) and what to do about it."
+        />
+
+        <div className="grid lg:grid-cols-3 gap-8 mb-10">
+          <Card className="lg:col-span-2 h-full">
+            <h3 className="font-bold text-navy-900 text-lg mb-4">Top delay drivers (SHAP / feature importance)</h3>
+            <p className="text-sm text-slate-600 mb-6">
+              Features the Random Forest relies on most, ranked by permutation importance. SHAP breaks down each risky
+              shipment into the features that pushed its delay probability up.
+            </p>
+            <ResponsiveContainer width="100%" height={300}>
+              <BarChart data={SHAP_FEATURES} layout="vertical" margin={{ left: 130, right: 20, top: 20, bottom: 20 }}>
+                <CartesianGrid vertical dashed={false} stroke="#F1F5F9" />
+                <YAxis dataKey="feature" width={130} tick={{ fontSize: 12, fill: '#64748B' }} />
+                <XAxis hide domain={[0, 110]} tick={{ fontSize: 10, fill: '#94A3B8' }} />
+                <Tooltip
+                  content={({ active, payload }) => {
+                    if (active && payload && payload.length) {
+                      return (
+                        <div className="chart-tooltip-bg">
+                          <p className="text-xs font-semibold text-slate-900">{payload[0].payload.feature}</p>
+                          <p className="text-sm font-bold text-navy-900">
+                            Importance index {payload[0].value}
+                          </p>
+                        </div>
+                      );
+                    }
+                    return null;
+                  }}
+                />
+                <Bar dataKey="importance" radius={[2, 2, 2, 2]} fill="#0F172A">
+                  {SHAP_FEATURES.map((entry, i) => (
+                    <Cell key={`cell-${i}`} fill={i < 2 ? '#10B981' : i < 4 ? '#F59E0B' : '#EF4444'} />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+            <Callout type="info" title="Plain-English explanation">
+              Year of shipment is the strongest driver â€” part of the model's skill is tied to patterns from past years,
+              which is why the time-based honesty check (train â‰¤ 2013, test 2014â€“15; ROC-AUC 0.822 delay / 0.844 SLA)
+              matters. Country, routing (Fulfill Via), delivery terms (INCO), price and vendor group complete the picture.
+            </Callout>
+          </Card>
+
+          <Card className="h-full">
+            <h3 className="font-bold text-navy-900 text-lg mb-4">Where delays concentrate</h3>
+            <div className="space-y-4">
+              {DELAY_DRIVERS.map((d) => (
+                <div key={d.group} className="p-4 rounded-xl border border-slate-200 bg-white">
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="font-bold text-navy-900 text-sm">{d.group}</span>
+                    <span className="text-xs font-bold text-coral-700 bg-coral-50 px-2 py-0.5 rounded">
+                      {d.lift.toFixed(2)}Ã— lift
+                    </span>
+                  </div>
+                  <div className="w-full bg-slate-200 rounded-full h-2">
+                    <div className="bg-coral-500 h-2 rounded-full" style={{ width: `${(d.lift / 2.2) * 100}%` }} />
+                  </div>
+                  <p className="text-sm text-slate-600 mt-2">{d.late}% of shipments in this group are late (overall: {OVERALL_LATE_RATE}%)</p>
+                  <p className="text-[11px] text-slate-500 mt-1">{d.note}</p>
+                </div>
+              ))}
+            </div>
+          </Card>
+        </div>
+        {/* Per-shipment SHAP examples */}
+        <div className="mt-16 lg:mt-20">
+          <SectionHeader
+            title="Why risky shipments are risky (per-shipment SHAP)"
+            subtitle="The five highest-risk shipments in the test set â€” every one driven up by the same signature."
+          />
+          <Card>
+            <div className="overflow-x-auto border border-slate-200 rounded-xl">
+              <table className="w-full text-sm text-left border-collapse">
+                <thead>
+                  <tr className="bg-slate-50 border-b border-slate-200">
+                    <th className="px-4 py-3 text-xs font-semibold text-slate-500 uppercase">Shipment</th>
+                    <th className="px-4 py-3 text-xs font-semibold text-slate-500 uppercase">Destination</th>
+                    <th className="px-4 py-3 text-xs font-semibold text-slate-500 uppercase">Mode</th>
+                    <th className="px-4 py-3 text-xs font-semibold text-slate-500 uppercase">Vendor</th>
+                    <th className="px-4 py-3 text-xs font-semibold text-slate-500 uppercase text-right">Risk score</th>
+                    <th className="px-4 py-3 text-xs font-semibold text-slate-500 uppercase">Actually late?</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {SHAP_EXAMPLES.map((s) => (
+                    <tr key={s.id} className="border-b border-slate-100 hover:bg-slate-50">
+                      <td className="px-4 py-3 font-medium text-navy-900">#{s.id}</td>
+                      <td className="px-4 py-3 text-slate-700">{s.country}</td>
+                      <td className="px-4 py-3 text-slate-700">{s.mode}</td>
+                      <td className="px-4 py-3 text-slate-700">{s.vendor}</td>
+                      <td className="px-4 py-3 text-right font-bold text-navy-900">{s.risk}</td>
+                      <td className="px-4 py-3 text-slate-700">{s.actual}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div className="mt-6">
+              <h4 className="font-bold text-navy-900 text-sm mb-3">Top push factors across these shipments</h4>
+              <div className="grid gap-3 md:grid-cols-3">
+                {[
+                  'Country = South Africa (+0.04â€“0.057 per shipment)',
+                  'Vendor INCO Term = DDP (+0.036â€“0.043 per shipment)',
+                  'Vendor Group = Aurobindo / Cipla (+0.04â€“0.042)',
+                  'Year = 2010â€“2011 (+0.039â€“0.041)',
+                  'Large line-item quantity (+0.040â€“0.044)',
+                ].map((item, i) => (
+                  <div key={i} className="p-3 rounded-xl border border-slate-200 bg-white flex items-center gap-3">
+                    <div className="w-2 h-2 rounded-full bg-navy-900" />
+                    <span className="text-sm text-slate-700">{item}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </Card>
+        </div>
+
+        {/* Recommendations */}
+        <div className="mt-16 lg:mt-20">
+          <SectionHeader
+            title="Strategic Recommendations & Action Plan"
+            subtitle="Objective 5 â€” Turning the analytics into operational decisions."
+          />
+          <div className="grid gap-5 md:grid-cols-3">
+            {RECOMMENDATIONS.map((rec, i) => (
+              <Card key={i} className="h-full flex flex-col group animate-slide-up" style={{ animationDelay: `${i * 100}ms` }}>
+                <div className="w-10 h-10 rounded-xl bg-navy-50 flex items-center justify-center text-navy-700 mb-5 group-hover:bg-navy-900 group-hover:text-white transition-colors">
+                  <Layers size={20} strokeWidth={2} />
+                </div>
+                <h4 className="font-bold text-navy-900 text-lg mb-3">{rec.title}</h4>
+                <p className="text-slate-600 text-sm leading-relaxed mb-5 flex-1">{rec.body}</p>
+              </Card>
+            ))}
+          </div>
+          <Callout type="good" title="Bottom line">
+            The model catches ~80% of delays (191 of 238 on the test set) with ~0.31 precision â€” roughly 7 in 10 alerts
+            are false alarms. Use it as a screening and triage tool, calibrate thresholds per lane to avoid alert fatigue,
+            and never apply it to SCMS-from-RDC shipments until the warehouse-specific model improves.
+          </Callout>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+--- FILE: C:\Users\hp\OneDrive\Desktop\ML project\frontend\src\components\ui.jsx ---
+export function SectionHeader({ title, subtitle }) {
+  return (
+    <div className="section-header animate-fade-in">
+      <h2>{title}</h2>
+      {subtitle && <p className="text-balance">{subtitle}</p>}
+    </div>
+  );
+}
+
+export function KpiCard({ label, value, delta, deltaLabel, icon: Icon, color, description }) {
+  const colorMap = {
+    emerald: 'text-emerald-600 bg-emerald-50 border-emerald-100',
+    coral: 'text-coral-600 bg-coral-50 border-coral-100',
+  };
+  const cls = colorMap[color] || 'text-navy-900 bg-slate-100 border-slate-100';
+  return (
+    <div className="kpi-card animate-slide-up">
+      <div className="flex items-center justify-between mb-3">
+        <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${cls}`}>
+          <Icon size={20} strokeWidth={2.5} />
+        </div>
+      </div>
+      <p className="text-slate-500 text-xs font-medium uppercase tracking-wider mb-1">{label}</p>
+      <div className="flex items-baseline gap-1">
+        <span className="text-3xl font-bold text-navy-900">{value}</span>
+      </div>
+      <p className="text-xs text-slate-600 mt-1">{deltaLabel}</p>
+      <p className="text-[11px] text-slate-400 mt-2 leading-tight">{description}</p>
+    </div>
+  );
+}
+
+export function StatBadge({ label, value, variant = 'default' }) {
+  const variants = {
+    default: 'bg-white border-slate-200 text-slate-700',
+    good: 'bg-emerald-50 border-emerald-200 text-emerald-700',
+    warn: 'bg-amber-50 border-amber-200 text-amber-800',
+    bad: 'bg-coral-50 border-coral-200 text-coral-800',
+  };
+  return (
+    <div className={`p-4 rounded-xl text-center border ${variants[variant]}`}>
+      <p className="text-[11px] uppercase tracking-wider font-semibold text-slate-500 mb-1">{label}</p>
+      <p className="text-2xl font-bold text-navy-900">{value}</p>
+    </div>
+  );
+}
+
+export function Card({ children, className = '' }) {
+  return <div className={`card ${className}`}>{children}</div>;
+}
+
+export function Callout({ type = 'info', title, children, className = '' }) {
+  const styles = {
+    info: 'bg-slate-50 border-slate-200 text-slate-900',
+    warn: 'bg-amber-50 border-amber-200 text-amber-900',
+    bad: 'bg-coral-50 border-coral-200 text-coral-900',
+    good: 'bg-emerald-50 border-emerald-200 text-emerald-900',
+    navy: 'bg-navy-900 border-navy-800 text-white',
+  };
+  return (
+    <div className={`rounded-xl border p-5 my-6 ${styles[type]} ${className}`}>
+      {title && (
+        <h4 className="font-bold mb-2 flex items-center gap-2">
+          {title}
+        </h4>
+      )}
+      {children}
+    </div>
+  );
+}
+
+export function NavLink({ to, children, active, Icon, onClick }) {
+  return (
+    <a
+      href={to}
+      onClick={(e) => {
+        onClick?.();
+        e.preventDefault();
+      }}
+      className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all ${
+        active
+          ? 'bg-emerald-50 text-emerald-700 border-emerald-200 shadow-sm'
+          : 'text-slate-600 hover:bg-slate-100 hover:text-navy-900'
+      }`}
+    >
+      <Icon size={18} strokeWidth={2} />
+      <span className="text-sm font-medium">{children}</span>
+    </a>
+  );
+}
+
+--- FILE: C:\Users\hp\OneDrive\Desktop\ML project\frontend\src\components\VendorScorecard.jsx ---
+import { useState, useMemo } from 'react';
+import {
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  Label,
+} from 'recharts';
+import { Search, Award, TrendingUp, ShieldAlert } from 'lucide-react';
+import { SectionHeader, Callout } from './ui';
+import { VENDORS, RELIABILITY_FORMULA, VENDOR_NOTE } from '../data/projectData';
+
+// ui.jsx exports Card as `card` css only; we re-export a component here for layout consistency.
+export function Card({ children, className = '' }) {
+  return <div className={`card ${className}`}>{children}</div>;
+}
+
+const scoreColor = (s) => (s >= 99 ? '#10B981' : s >= 95 ? '#059669' : s >= 90 ? '#F59E0B' : '#EF4444');
+
+export default function VendorScorecard() {
+  const [query, setQuery] = useState('');
+  const [sort, setSort] = useState({ key: 'score', dir: 'desc' });
+
+  const data = useMemo(() => {
+    let d = VENDORS.filter(
+      (v) => v.name.toLowerCase().includes(query.toLowerCase()) || v.shipments.toString().includes(query),
+    );
+    d = [...d].sort((a, b) => {
+      const cmp = a[sort.key] - b[sort.key];
+      return sort.dir === 'asc' ? cmp : -cmp;
+    });
+    return d;
+  }, [query, sort]);
+
+  const top3 = VENDORS.filter((v) => v.tier === 'top');
+  const bottom3 = VENDORS.filter((v) => v.tier === 'bottom');
+
+  const toggleSort = (key) => {
+    setSort((prev) => (prev.key === key ? { key, dir: prev.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: 'desc' }));
+  };
+
+  return (
+    <section id="vendors" className="section">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <SectionHeader
+          title="Vendor Reliability Scorecard"
+          subtitle="Objective 2 â€” External vendors scored 0â€“100 on delivery timing (vendors with 30+ shipments only)."
+        />
+
+        {/* Formula banner */}
+        <Card className="mb-8">
+          <div className="flex flex-col md:flex-row md:items-center gap-4 mb-4">
+            <div className="w-10 h-10 rounded-xl bg-navy-900/5 flex items-center justify-center text-navy-900 font-bold border border-slate-200">
+              <ShieldAlert size={20} strokeWidth={2} />
+            </div>
+            <div className="flex-1">
+              <p className="text-xs uppercase tracking-wider text-slate-500 font-semibold mb-1">Weighted reliability formula</p>
+              <p className="text-sm text-slate-700 font-mono">{RELIABILITY_FORMULA}</p>
+            </div>
+          </div>
+          <p className="text-sm text-slate-600 leading-relaxed">
+            {VENDOR_NOTE} Weight-sensitivity check in the project: rank correlation vs. the base 50/30/20 weights stays at
+            0.99+ for 40/40/20, 60/20/20 and equal weights â€” the ranking is stable, not an artefact of the weights.
+          </p>
+        </Card>
+
+        {/* Top / bottom callout */}
+        <div className="grid gap-4 mb-8 md:grid-cols-3">
+          {[
+            { title: 'Top performers (100.0)', list: top3.map((v) => v.name).join(', '), color: 'emerald' },
+            { title: 'Watch list', list: bottom3.map((v) => `${v.name} (${v.score})`).join(', '), color: 'coral' },
+            {
+              title: 'Vendors scored',
+              list: `${VENDORS.length} external vendors (â‰¥30 shipments)`,
+              color: 'navy',
+            },
+          ].map((item, i) => (
+            <div key={i} className={`p-5 rounded-xl border ${
+              item.color === 'emerald'
+                ? 'bg-emerald-50 border-emerald-100 text-emerald-800'
+                : item.color === 'coral'
+                ? 'bg-coral-50 border-coral-100 text-coral-800'
+                : 'bg-slate-50 border-slate-200 text-navy-900'
+            }`}>
+              <p className="text-xs uppercase tracking-wider font-semibold text-slate-500 mb-1">{item.title}</p>
+              <p className="text-sm font-medium">{item.list}</p>
+            </div>
+          ))}
+        </div>
+        {/* Search + leaderboard table */}
+        <Card className="mb-8">
+          <div className="flex flex-col md:flex-row md:items-end gap-4 mb-5">
+            <div className="relative w-full md:w-72">
+              <Search size={18} className="absolute left-3 top-3 text-slate-400" strokeWidth={1.5} />
+              <input
+                type="text"
+                placeholder="Search vendorsâ€¦"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                className="w-full pl-9 pr-3 py-2.5 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-transparent outline-none transition-all"
+              />
+            </div>
+            <div className="flex gap-2 w-full md:w-auto">
+              {['score', 'shipments', 'onTime', 'slaBreach', 'avgLate'].map((key) => (
+                <button
+                  key={key}
+                  onClick={() => toggleSort(key)}
+                  className={`px-3 py-2 text-xs rounded-lg border transition-all ${
+                    sort.key === key
+                      ? 'bg-navy-900 text-white border-navy-900'
+                      : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                  }`}
+                >
+                  {key === 'onTime' && 'On-time â†‘'}
+                  {key === 'slaBreach' && 'SLA breach â†“'}
+                  {key === 'avgLate' && 'Avg late days â†“'}
+                  {key === 'score' && 'Score â†‘'}
+                  {key === 'shipments' && 'Shipments â†‘'}
+                  {sort.key === key && (sort.dir === 'desc' ? ' â–¼' : ' â–²')}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="overflow-x-auto border border-slate-200 rounded-xl">
+            <table className="w-full text-sm text-left border-collapse">
+              <thead>
+                <tr className="bg-slate-50 border-b border-slate-200">
+                  <th className="px-5 py-3 text-xs font-semibold text-slate-500 uppercase">#</th>
+                  <th className="px-5 py-3 text-xs font-semibold text-slate-500 uppercase">Vendor</th>
+                  <th className="px-5 py-3 text-xs font-semibold text-slate-500 uppercase text-right">Shipments</th>
+                  <th className="px-5 py-3 text-xs font-semibold text-slate-500 uppercase text-right">On-time</th>
+                  <th className="px-5 py-3 text-xs font-semibold text-slate-500 uppercase text-right">SLA breach</th>
+                  <th className="px-5 py-3 text-xs font-semibold text-slate-500 uppercase text-right">Avg late days</th>
+                  <th className="px-5 py-3 text-xs font-semibold text-slate-500 uppercase text-right">Score</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.map((v) => (
+                  <tr key={v.name} className="border-b border-slate-100 hover:bg-slate-50/50 transition-colors group">
+                    <td className="px-5 py-3.5 text-slate-500 font-medium">{v.rank}</td>
+                    <td className="px-5 py-3.5">
+                      <div className="flex items-center gap-2">
+                        <span
+                          className={`w-2 h-2 rounded-full ${
+                            v.tier === 'top' ? 'bg-emerald-500' : v.tier === 'bottom' ? 'bg-coral-500' : 'bg-amber-500'
+                          }`}
+                        />
+                        <span className="font-medium text-navy-900">{v.name}</span>
+                      </div>
+                    </td>
+                    <td className="px-5 py-3.5 text-right text-slate-700">{v.shipments.toLocaleString()}</td>
+                    <td className="px-5 py-3.5 text-right text-slate-700">{(v.onTime * 100).toFixed(1)}%</td>
+                    <td className="px-5 py-3.5 text-right text-slate-700">{(v.slaBreach * 100).toFixed(1)}%</td>
+                    <td className="px-5 py-3.5 text-right text-slate-700">{v.avgLate.toFixed(2)}</td>
+                    <td className="px-5 py-3.5 text-right font-bold">
+                      <span
+                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold border ${
+                          v.tier === 'top'
+                            ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
+                            : v.tier === 'bottom'
+                            ? 'bg-coral-50 border-coral-200 text-coral-700'
+                            : 'bg-slate-100 border-slate-200 text-slate-700'
+                        }`}
+                      >
+                        {v.score}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+        {/* Horizontal bar chart */}
+        <Card>
+          <div className="flex items-center justify-between mb-5">
+            <h3 className="font-bold text-navy-900 text-lg">Reliability score by vendor</h3>
+            <p className="text-xs text-slate-500">20 scored external vendors Â· higher is better</p>
+          </div>
+          <ResponsiveContainer width="100%" height={330}>
+            <BarChart data={VENDORS} layout="vertical" margin={{ left: 140, right: 20, top: 20, bottom: 20 }}>
+              <CartesianGrid vertical dashed={false} stroke="#F1F5F9" />
+              <YAxis dataKey="name" width={160} tick={{ fontSize: 11, fill: '#64748B' }} />
+              <XAxis hide tick={{ fontSize: 10, fill: '#94A3B8' }} />
+              <Tooltip
+                content={({ active, payload }) => {
+                  if (active && payload && payload.length) {
+                    const v = VENDORS.find((x) => x.name === payload[0].payload.name);
+                    return (
+                      <div className="chart-tooltip-bg">
+                        <p className="text-xs font-semibold text-slate-900">{v.name}</p>
+                        <p className="text-sm text-slate-600">{v.shipments} shipments</p>
+                        <p className="text-sm font-bold text-navy-900">Reliability: {v.score}</p>
+                      </div>
+                    );
+                  }
+                  return null;
+                }}
+              />
+              <Bar dataKey="score" radius={[4, 4, 4, 4]} fill="#0F172A">
+                {VENDORS.map((entry, index) => (
+                  <Cell key={`cell-${index}`} fill={scoreColor(entry.score)} />
+                ))}
+              </Bar>
+              <Label value="Score (0â€“100)" angle={-90} position="insideLeft" offset={-110} fill="#94A3B8" fontSize={12} />
+            </BarChart>
+          </ResponsiveContainer>
+          <Callout type="navy" title="Why scored separately from SCMS from RDC">
+            â€œSCMS from RDCâ€ is SCMSâ€™s own warehouse, not an outside vendor â€” about half of all rows. It behaves very
+            differently from external vendors (the model performs far worse on it: ROC-AUC 0.764 vs 0.885 externally), so
+            it is excluded from the vendor leaderboard and analysed on its own.
+          </Callout>
+        </Card>
+      </div>
+    </section>
+  );
+}
+
+--- FILE: C:\Users\hp\OneDrive\Desktop\ML project\frontend\src\data\projectData.js ---
+
+export const UNIQUE_VENDORS = 73;
+export const KPIS = [
+  { label: 'On-Time Rate', value: '61.3%', color: 'navy', description: 'Delivered exactly on scheduled date' },
+  { label: 'Early Deliveries', value: '27.3%', color: 'emerald', description: 'Delivered ahead of schedule (Delay_Days < 0)' },
+  { label: 'Delayed Shipments', value: '11.5%', color: 'coral', description: 'Delivered after scheduled date (Delay_Days > 0)' },
+  { label: 'SLA Breach Rate', value: '7.4%', color: 'amber', description: 'More than 7 days late (SLA_GRACE_DAYS = 7)' },
+];
+export const VENDOR_RELIABILITY_FORMULA = '50% On-Time + 30% (1 - SLA Breach) + 20% (1 - Avg Late Days / 30)';
+export const TOP_VENDORS = [
+  { name: 'BRISTOL-MYERS SQUIBB', score: 100.0 },
+  { name: 'MICRO LABS', score: 100.0 },
+  { name: 'PHARMACY DIRECT', score: 100.0 },
+];
+export const BOTTOM_VENDORS = [
+  { name: 'ORGENICS', score: 91.1 },
+  { name: 'AUROBINDO PHARMA', score: 88.0 },
+  { name: 'CIPLA LIMITED', score: 87.9 },
+];
+export const DELAY_PREDICTION = { rf_rocAuc: 0.822, lr_rocAuc: 0.821 };
+export const SLA_PREDICTION = { rf_rocAuc: 0.858, rf_prAuc: 0.386, lr_rocAuc: 0.858, lr_prAuc: 0.409 };
+export const RISK_TIERS = [
+  { level: 'Low', range: '< 20%', shipments: 68.3, description: 'Low delay and SLA-breach probability' },
+  { level: 'Medium', range: '20-50%', shipments: 18.4, description: 'Moderate delay and SLA-breach probability' },
+  { level: 'High', range: '>= 50%', shipments: 13.3, description: 'High delay and SLA-breach probability' },
+];
+export const DELAY_PREDICTION = { rf_rocAuc: 0.822, lr_rocAuc: 0.821 };
+
+export const SLA_PREDICTION = { rf_rocAuc: 0.858, rf_prAuc: 0.386, lr_rocAuc: 0.858, lr_prAuc: 0.409 };
+
+export const RISK_TIERS = [
+  { level: 'Low', range: '< 20%', shipments: 68.3, description: 'Low delay and SLA-breach probability' },
+  { level: 'Medium', range: '20-50%', shipments: 18.4, description: 'Moderate delay and SLA-breach probability' },
+  { level: 'High', range: '>= 50%', shipments: 13.3, description: 'High delay and SLA-breach probability' },
+];
+export const KPIS = [
+  { label: 'On-Time Rate', value: '61.3%', color: 'navy', description: 'Delivered exactly on scheduled date' },
+  { label: 'Early Deliveries', value: '27.3%', color: 'emerald', description: 'Delivered ahead of schedule (Delay_Days < 0)' },
+  { label: 'Delayed Shipments', value: '11.5%', color: 'coral', description: 'Delivered after scheduled date (Delay_Days > 0)' },
+  { label: 'SLA Breach Rate', value: '7.4%', color: 'amber', description: 'More than 7 days late (SLA_GRACE_DAYS = 7)' },
+];
+export const TIMELINESS = [
+  { name: 'On Schedule', value: 61.3, color: '#0F172A' },
+  { name: 'Early', value: 27.3, color: '#10B981' },
+  { name: 'Delayed', value: 11.5, color: 'coral' },
+  { name: 'SLA Breach', value: 7.4, color: 'amber' },
+];
+export const SHAP_FEATURES = [
+  { feature: 'Year', importance: 0.156 },
+  { feature: 'Country', importance: 0.112 },
+  { feature: 'Fulfill Via', importance: 0.098 },
+  { feature: 'INCO Term', importance: 0.087 },
+  { feature: 'Price', importance: 0.072 },
+  { feature: 'Vendor Group', importance: 0.065 },
+  { feature: 'Line Item Quantity', importance: 0.054 },
+  { feature: 'Weight (kg)', importance: 0.048 },
+  { feature: 'Freight Cost', importance: 0.039 },
+  { feature: 'Insurance', importance: 0.021 },
+];
+export const SHAP_EXAMPLES = [
+  { id: 1, country: 'South Africa', mode: 'Ocean', vendor: 'Aurobindo Pharma Ltd', risk: '92%', actual: 'Yes' },
+  { id: 2, country: 'Congo DRC', mode: 'Air', vendor: 'Cipla Limited', risk: '88%', actual: 'Yes' },
+  { id: 3, country: 'Nigeria', mode: 'Truck', vendor: 'Standard Diagnostics', risk: '85%', actual: 'No' },
+  { id: 4, country: 'South Africa', mode: 'Ocean', vendor: 'Orgenics Ltd', risk: '91%', actual: 'Yes' },
+  { id: 5, country: 'Ethiopia', mode: 'Air', vendor: 'BRISTOL-MYERS SQUIBB', risk: '12%', actual: 'No' },
+];
+export const SHAP_EXAMPLES = [
+  { id: 1, country: 'South Africa', mode: 'Ocean', vendor: 'Aurobindo Pharma Ltd', risk: '92%', actual: 'Yes' },
+  { id: 2, country: 'Congo DRC', mode: 'Air', vendor: 'Cipla Limited', risk: '88%', actual: 'Yes' },
+  { id: 3, country: 'Nigeria', mode: 'Truck', vendor: 'Standard Diagnostics', risk: '85%', actual: 'No' },
+  { id: 4, country: 'South Africa', mode: 'Ocean', vendor: 'Orgenics Ltd', risk: '91%', actual: 'Yes' },
+  { id: 5, country: 'Ethiopia', mode: 'Air', vendor: 'BRISTOL-MYERS SQUIBB', risk: '12%', actual: 'No' },
+];
+export const OVERALL_LATE_RATE = 11.5;
+export const RECOMMENDATIONS = [
+  { title: 'Improve Schedule Buffer', body: 'Increase lead time for Ocean freight and high-risk destinations; tight buffers correlate with highest risk tiers.' },
+  { title: 'Vendor Tier Monitoring', body: 'Bottom-tier vendors (Cipla, Aurobindo, Orgenics) show 2â€“3Ã— higher delay rates; consider contractual SLA renegotiations.' },
+  { title: 'Time-Based Validation', body: 'Always validate model performance with a time-based split (train â‰¤ 2013, test 2014â€“15) to detect skill degradation on newer data.' },
+  { title: 'Country Risk Awareness', body: 'Shipments to South Africa and Congo DRC carry elevated risk; factor additional buffer for these destinations.' },
+  { title: 'Weight & Mode Optimization', body: 'Heavy shipments (>50 kg) and Ocean mode add 8â€“14 risk points; consider route or weight class reconsideration.' },
+];
+export const VENDORS = [
+  { name: 'BRISTOL-MYERS SQUIBB', shipments: 67, onTime: 1.000, slaBreach: 0.000, avgLate: 0.0, tier: 'top', score: 100.0 },
+  { name: 'MICRO LABS LIMITED', shipments: 35, onTime: 1.000, slaBreach: 0.000, avgLate: 0.0, tier: 'top', score: 100.0 },
+  { name: 'PHARMACY DIRECT', shipments: 326, onTime: 1.000, slaBreach: 0.000, avgLate: 0.0, tier: 'top', score: 100.0 },
+  { name: 'Trinity Biotech, Plc', shipments: 356, onTime: 0.997, slaBreach: 0.003, avgLate: 0.084, tier: 'top', score: 99.719 },
+  { name: 'MYLAN LABORATORIES LTD', shipments: 317, onTime: 0.994, slaBreach: 0.000, avgLate: 0.019, tier: 'top', score: 99.672 },
+  { name: 'HETERO LABS LIMITED', shipments: 277, onTime: 0.993, slaBreach: 0.000, avgLate: 0.032, tier: 'top', score: 99.617 },
+  { name: 'CHEMBIO DIAGNOSTIC SYSTEMS', shipments: 109, onTime: 0.991, slaBreach: 0.009, avgLate: 0.220, tier: 'top', score: 99.119 },
+  { name: 'S. BUYS WHOLESALER', shipments: 715, onTime: 0.985, slaBreach: 0.007, avgLate: 0.178, tier: 'top', score: 98.903 },
+  { name: 'ABBVIE LOGISTICS', shipments: 347, onTime: 0.988, slaBreach: 0.012, avgLate: 0.268, tier: 'top', score: 98.899 },
+  { name: 'MERCK SHARP & DOHME', shipments: 68, onTime: 0.985, slaBreach: 0.015, avgLate: 0.426, tier: 'top', score: 98.539 },
+  { name: 'Orasure Technologies Inc.', shipments: 56, onTime: 0.982, slaBreach: 0.018, avgLate: 0.500, tier: 'top', score: 98.238 },
+  { name: 'ASPEN PHARMACARE', shipments: 41, onTime: 0.976, slaBreach: 0.024, avgLate: 0.732, tier: 'top', score: 97.561 },
+  { name: 'JSI R&T INSTITUTE', shipments: 38, onTime: 0.974, slaBreach: 0.026, avgLate: 0.789, tier: 'top', score: 97.368 },
+  { name: 'Standard Diagnostics', shipments: 98, onTime: 0.959, slaBreach: 0.010, avgLate: 0.439, tier: 'top', score: 97.361 },
+  { name: 'SHANGHAI KEHUA BIOENG', shipments: 70, onTime: 0.971, slaBreach: 0.029, avgLate: 0.857, tier: 'mid', score: 97.143 },
+  { name: 'STRIDES ARCOLAB LIMITED', shipments: 93, onTime: 0.957, slaBreach: 0.022, avgLate: 0.710, tier: 'mid', score: 96.731 },
+  { name: 'EMCURE PHARMACEUTICALS', shipments: 41, onTime: 0.951, slaBreach: 0.049, avgLate: 1.171, tier: 'mid', score: 95.317 },
+  { name: 'Orgenics, Ltd', shipments: 754, onTime: 0.870, slaBreach: 0.052, avgLate: 1.257, tier: 'bottom', score: 91.111 },
+  { name: 'Aurobindo Pharma Limited', shipments: 668, onTime: 0.859, slaBreach: 0.102, avgLate: 2.795, tier: 'bottom', score: 88.047 },
+  { name: 'CIPLA LIMITED', shipments: 175, onTime: 0.869, slaBreach: 0.120, avgLate: 2.949, tier: 'bottom', score: 87.863 },
+];
+export const RELIABILITY_FORMULA = 'Score (0-100) = 50% on-time rate + 30% (1 - SLA breach rate) + 20% (1 - avg late days / 30). Only external vendors with â‰¥30 shipments are scored (SCMS from RDC excluded).';
+export const VENDOR_NOTE = '"SCMS from RDC" is SCMS\'s own warehouse, not an outside vendor â€” about half of all rows. It behaves very differently from external vendors (model ROC-AUC 0.764 vs 0.885 externally), so it is excluded from the vendor leaderboard and analysed on its own.';
+export const RISK_TIERS = [
+  { level: 'Low Risk', range: '0â€“20%', shipments: 86, actualDelay: 0.7, actualSla: 0.3, description: 'Low delay and SLA-breach probability' },
+  { level: 'Medium Risk', range: '20â€“50%', shipments: 124, actualDelay: 5.2, actualSla: 3.1, description: 'Moderate delay and SLA-breach probability' },
+  { level: 'High Risk', range: '50â€“100%', shipments: 24, actualDelay: 28.2, actualSla: 22.1, description: 'High delay and SLA-breach probability â€” 40Ã— difference vs Low Risk' },
+];
+export const RISK_TIER_NOTE = 'The separation is real on unseen data: High-Risk shipments were actually late 28.2% of the time vs 0.7% for Low Risk â€” a 40Ã— difference, so the tiers are useful for triage.';
+export const TIME_BASED_CHECK = { trainCutoff: 2013, testStart: 2014, testEnd: 2015, description: 'Train on 2013 or earlier, test on 2014â€“2015 to validate skill on newer data.' };
+export const GRACE_NOTE = 'SLA breach = more than 7 days late (one-week grace period assumed per project definition).';
+export const PIPELINE_STEPS = [
+  { n: 1, title: 'Data Extraction', detail: 'Load SCMS Delivery History Dataset (10,324 shipments, 73 vendors, 2006â€“2015)' },
+  { n: 2, title: 'Cleaning & Feature Eng', detail: 'Compute Delay_Days, SLA_Breach, Year, Month, Weight_kg, Vendor_Type, Fulfill Via, INCO Term, Shipment Mode' },
+  { n: 3, title: 'Grouped Train/Test Split', detail: 'Split by delivery ID to prevent leakage; missing weights imputed with train median after split' },
+  { n: 4, title: 'Model Training', detail: 'Random Forest & Logistic Regression on features known before delivery; exclude Delay_Days, Delivered Date' },
+  { n: 5, title: 'Risk Evaluation', detail: 'SHAP explainability, risk tier classification, and vendor scorecard analysis' },
+];
+export const META = { shipments: 10324, years: '2006â€“2015', vendors: 73 };
+export const DELAY_DRIVERS = [
+  { group: 'Year', late: 15, note: 'Year of shipment is the strongest driver â€” part of the model\'s skill is tied to patterns from past years' },
+  { group: 'Country', late: 8, note: 'Country-level patterns affect delay probability' },
+  { group: 'Fulfill Via', late: 6, note: 'Fulfill Via method influences delivery timing' },
+  { group: 'INCO Term', late: 5, note: 'Delivery terms (INCO) affect risk' },
+  { group: 'Price', late: 4, note: 'Item price point correlates with delay rate' },
+  { group: 'Vendor Group', late: 7, note: 'Vendor group (e.g. Aurobindo, Cipla) affects delay probability' },
+  { group: 'Line Item Quantity', late: 5, note: 'Large line-item quantity increases delay risk' },
+  { group: 'Weight (kg)', late: 6, note: 'Heavier shipments have higher delay rates' },
+  { group: 'Freight Cost', late: 3, note: 'Freight cost level has modest impact on delay' },
+  { group: 'Insurance', late: 2, note: 'Insurance status has minimal impact on delay' },
+];
+
+--- FILE: C:\Users\hp\OneDrive\Desktop\ML project\frontend\src\App.css ---
+.counter {
+  font-size: 16px;
+  padding: 5px 10px;
+  border-radius: 5px;
+  color: var(--accent);
+  background: var(--accent-bg);
+  border: 2px solid transparent;
+  transition: border-color 0.3s;
+  margin-bottom: 24px;
+
+  &:hover {
+    border-color: var(--accent-border);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+.hero {
+  position: relative;
+
+  .base,
+  .framework,
+  .vite {
+    inset-inline: 0;
+    margin: 0 auto;
+  }
+
+  .base {
+    width: 170px;
+    position: relative;
+    z-index: 0;
+  }
+
+  .framework,
+  .vite {
+    position: absolute;
+  }
+
+  .framework {
+    z-index: 1;
+    top: 34px;
+    height: 28px;
+    transform: perspective(2000px) rotateZ(300deg) rotateX(44deg) rotateY(39deg)
+      scale(1.4);
+  }
+
+  .vite {
+    z-index: 0;
+    top: 107px;
+    height: 26px;
+    width: auto;
+    transform: perspective(2000px) rotateZ(300deg) rotateX(40deg) rotateY(39deg)
+      scale(0.8);
+  }
+}
+
+#center {
+  display: flex;
+  flex-direction: column;
+  gap: 25px;
+  place-content: center;
+  place-items: center;
+  flex-grow: 1;
+
+  @media (max-width: 1024px) {
+    padding: 32px 20px 24px;
+    gap: 18px;
+  }
+}
+
+#next-steps {
+  display: flex;
+  border-top: 1px solid var(--border);
+  text-align: left;
+
+  & > div {
+    flex: 1 1 0;
+    padding: 32px;
+    @media (max-width: 1024px) {
+      padding: 24px 20px;
+    }
+  }
+
+  .icon {
+    margin-bottom: 16px;
+    width: 22px;
+    height: 22px;
+  }
+
+  @media (max-width: 1024px) {
+    flex-direction: column;
+    text-align: center;
+  }
+}
+
+#docs {
+  border-right: 1px solid var(--border);
+
+  @media (max-width: 1024px) {
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+  }
+}
+
+#next-steps ul {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  gap: 8px;
+  margin: 32px 0 0;
+
+  .logo {
+    height: 18px;
+  }
+
+  a {
+    color: var(--text-h);
+    font-size: 16px;
+    border-radius: 6px;
+    background: var(--social-bg);
+    display: flex;
+    padding: 6px 12px;
+    align-items: center;
+    gap: 8px;
+    text-decoration: none;
+    transition: box-shadow 0.3s;
+
+    &:hover {
+      box-shadow: var(--shadow);
+    }
+    .button-icon {
+      height: 18px;
+      width: 18px;
+    }
+  }
+
+  @media (max-width: 1024px) {
+    margin-top: 20px;
+    flex-wrap: wrap;
+    justify-content: center;
+
+    li {
+      flex: 1 1 calc(50% - 8px);
+    }
+
+    a {
+      width: 100%;
+      justify-content: center;
+      box-sizing: border-box;
+    }
+  }
+}
+
+#spacer {
+  height: 88px;
+  border-top: 1px solid var(--border);
+  @media (max-width: 1024px) {
+    height: 48px;
+  }
+}
+
+.ticks {
+  position: relative;
+  width: 100%;
+
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    top: -4.5px;
+    border: 5px solid transparent;
+  }
+
+  &::before {
+    left: 0;
+    border-left-color: var(--border);
+  }
+  &::after {
+    right: 0;
+    border-right-color: var(--border);
+  }
+}
+
+
+--- FILE: C:\Users\hp\OneDrive\Desktop\ML project\frontend\src\App.jsx ---
+import { useEffect } from 'react';
+import Navbar from './components/Navbar';
+import OverviewSection from './components/OverviewSection';
+import VendorScorecard from './components/VendorScorecard';
+import ModelPipeline from './components/ModelPipeline';
+import ModelComparison from './components/ModelComparison';
+import RiskTiers from './components/RiskTiers';
+import RiskSimulator from './components/RiskSimulator';
+import ShapSection from './components/ShapSection';
+
+export default function App() {
+  useEffect(() => {
+    const handleHash = () => {
+      const id = window.location.hash.replace('#', '');
+      if (id && document.getElementById(id)) {
+        document.getElementById(id).scrollIntoView({ behavior: 'smooth' });
+      }
+    };
+    handleHash();
+  }, []);
+
+  return (
+    <div className="min-h-screen bg-slate-50 text-slate-900">
+      <Navbar />
+      <main>
+        <OverviewSection />
+        <VendorScorecard />
+        <ModelPipeline />
+        <ModelComparison />
+        <RiskTiers />
+        <RiskSimulator />
+        <ShapSection />
+      </main>
+      <footer className="border-t border-slate-200 bg-white">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+          <div className="flex flex-col md:flex-row justify-between items-center gap-4">
+            <div className="flex items-center gap-2">
+              <div className="w-7 h-7 rounded-lg bg-navy-900 flex items-center justify-center text-white font-bold">
+                SC
+              </div>
+              <span className="font-bold text-navy-900 tracking-tight">SCMS Risk Analytics</span>
+            </div>
+            <p className="text-xs text-slate-500">
+              Built from the SCMS Supply Chain Delivery &amp; Delay Risk Analytics project (notebook, report and
+              presentation). All metrics verified against the source files. Drivers are patterns, not proven causes.
+            </p>
+          </div>
+          <div className="mt-8 md:mt-0 border-t border-slate-100 pt-6 text-xs text-slate-400 text-center md:text-left">
+            Source: SCMS Delivery History Dataset (USAID/PEPFAR; Kaggle, data.gov) Â· 10,324 shipments Â· 73 vendors Â·
+            2006&ndash;2015 Â· SLA breach = &gt; 7 days late
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+}
+
+
+--- FILE: C:\Users\hp\OneDrive\Desktop\ML project\frontend\src\index.css ---
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+  body {
+    font-family: 'Inter', system-ui, sans-serif;
+    color: #1e293b;
+    background-color: #f8fafc;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1, h2, h3, h4 {
+    color: #0f172a;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+  a {
+    color: #059669;
+    text-decoration: none;
+    transition: color 0.2s;
+  }
+  a:hover {
+    color: #047857;
+  }
+}
+
+@layer components {
+  .section {
+    padding: 1.5rem 0 2.5rem;
+    border-bottom: 1px solid #e2e8f0;
+  }
+  .section-header {
+    margin-bottom: 2rem;
+    text-align: center;
+  }
+  .section-header h2 {
+    margin: 0 0 0.5rem;
+    font-size: 1.875rem;
+    font-weight: 700;
+    color: #0f172a;
+  }
+  .section-header p {
+    color: #64748b;
+    font-size: 1.125rem;
+    max-width: 640px;
+    margin: 0 auto;
+  }
+  .card {
+    border: 1px solid #e2e8f0;
+    border-radius: 0.5rem;
+  }
+  .badge {
+    font-size: 0.75rem;
+    padding: 0.25rem 0.5rem;
+  }
+  .kpi-card {
+    border: 1px solid #e2e8f0;
+    border-radius: 0.5rem;
+  }
+  .what-if-panel {
+    background-color: #0f172a;
+    border-radius: 0.5rem;
+    color: #f8fafc;
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+  .mt-1 { margin-top: 0.25rem; }
+  .mt-4 { margin-top: 1rem; }
+  .mb-1 { margin-bottom: 0.25rem; }
+  .mb-4 { margin-bottom: 1rem; }
+  .py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+  .py-4 { padding-top: 1rem; padding-bottom: 1rem; }
+  .px-4 { padding-left: 1rem; padding-right: 1rem; }
+  .px-6 { padding-left: 1.5rem; padding-right: 1.5rem; }
+  .pt-6 { padding-top: 1.5rem; }
+  .text-xs { font-size: 0.75rem; }
+  .text-sm { font-size: 0.875rem; }
+  .text-base { font-size: 1rem; }
+  .text-lg { font-size: 1.125rem; }
+  .text-xl { font-size: 1.25rem; }
+  .font-semibold { font-weight: 600; }
+  .font-medium { font-weight: 500; }
+  .text-center { text-align: center; }
+  .text-left { text-align: left; }
+  .text-right { text-align: right; }
+  .border { border-style: solid; }
+  .border-b { border-bottom-style: solid; }
+  .rounded { border-radius: 0.25rem; }
+  .rounded-xl { border-radius: 0.5rem; }
+  .shadow { box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05); }
+  .shadow-card { box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.08), 0 1px 2px -1px rgb(0 0 0 / 0.04); }
+  .bg-white { background-color: white; }
+  .bg-slate-50 { background-color: #f8fafc; }
+  .bg-navy-900 { background-color: #0f172a; }
+  .bg-emerald-50 { background-color: #d1fae5; }
+  .bg-amber-50 { background-color: #fffbf0; }
+  .bg-coral-50 { background-color: #fecaca; }
+  .text-navy-900 { color: #0f172a; }
+  .text-slate-800 { color: #1e293b; }
+  .text-slate-600 { color: #475569; }
+  .text-emerald-600 { color: #059669; }
+  .text-coral-600 { color: #ef4444; }
+  .hover:hover { color: #047857; }
+}
+
+--- FILE: C:\Users\hp\OneDrive\Desktop\ML project\frontend\src\main.jsx ---
+import { StrictMode } from 'react'
+import { createRoot } from 'react-dom/client'
+import './index.css'
+import App from './App.jsx'
+
+createRoot(document.getElementById('root')).render(
+  <StrictMode>
+    <App />
+  </StrictMode>,
+)
+

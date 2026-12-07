@@ -1,0 +1,49 @@
+MACHINE LEARNING  |  LAB EVALUATION | Vendor Reliability &amp; Delay Risk Prediction | SCMS shipment data: scoring vendors, predicting delays and SLA breaches, explaining risk | Presented by Rhythm | 10,324 | shipments analysed | 73 | vendors in the data | 5 | models, 2 prediction tasks
+
+---SLIDE---
+
+01  |  PROBLEM AND DATA | The problem and the data | 10,324 | shipments, 33 columns | 73 | unique vendors | 11.5% | of shipments delivered late | 7.4% | breach the SLA (more than 7 days late) | Goals:  | score vendors, predict delay and SLA breach, classify risk, find delay drivers, explain risky shipments | Source: SCMS Delivery History (USAID / PEPFAR; Kaggle, data.gov) | Key definitions | Delay_Days | Delivered date minus scheduled date (negative = early) | Delayed | Delay_Days greater than 0 | SLA breach | More than 7 days late (one week grace), my assumption, adjustable | SCMS from RDC | SCMS&apos;s own warehouse, about half of all rows, analysed separately | 2
+
+---SLIDE---
+
+02  |  METHOD | A pipeline built to avoid misleading scores | 1 | Define targets | Delay_Days, Delayed and SLA breach built from the delivery dates | 2 | Pre-delivery features | Country, vendor group, mode, INCO term, product, price, quantity, weight, month, year | 3 | Grouped split | 80/20 by delivery (ASN/DN #): 8,250 train and 2,074 test rows | 4 | Tune with CV | Random Forest tuned with grouped 5-fold cross-validation, scored by PR-AUC | 5 | Threshold and test | Cut-off set for about 80% recall on train; test set used once | Built-in safeguards | No leakage | Delivered date and Delay_Days are outcomes, never model inputs | No duplicate-row leak | Each delivery sits fully in train or in test | Train-only preprocessing | Missing weights filled with the train median only | 3
+
+---SLIDE---
+
+03  |  VENDOR RELIABILITY | Scoring vendor reliability from delivery timing | Score (0-100) =  | 50% on-time rate  +  30% x (1 - SLA breach rate)  +  20% x (1 - avg late days / 30) | Left to right: reliability score, SLA breach rate, average late days (20 scored vendors) | 100 | Pharmacy Direct, Micro Labs, Bristol-Myers Squibb | 87.9 | CIPLA, the lowest score; Aurobindo 88.0, Orgenics 91.1 | Only external vendors with 30+ shipments are scored; SCMS&apos;s own warehouse is excluded. | 4
+
+---SLIDE---
+
+04  |  VENDOR RISK LEVELS | Three vendors stand out as high risk | HIGH  (8 or more) | 3 vendors | MEDIUM  (2 to 8) | 6 vendors | LOW  (below 2) | 11 vendors | Is the score fair? | With other weights (40/40/20, 60/20/20, equal) rank correlation stays 0.99 or higher and the bottom 5 vendors never change. | 5
+
+---SLIDE---
+
+05  |  MODEL COMPARISON | Random Forest ranks shipments best | Delay:  | RF 0.844, Decision Tree 0.801, LogReg 0.761, SVM 0.759, KNN 0.730 | SLA breach:  | RF 0.864, SVM 0.785, LogReg 0.784, Decision Tree 0.760, KNN 0.745 | 6
+
+---SLIDE---
+
+06  |  METRICS | Why accuracy alone misleads | Model | Delay ROC-AUC | Delay F1 | Delay PR-AUC | SLA ROC-AUC | SLA F1 | SLA PR-AUC | Random Forest | 0.844 | 0.420 | 0.356 | 0.864 | 0.319 | 0.286 | Decision Tree | 0.801 | 0.439 | 0.392 | 0.760 | 0.309 | 0.225 | Logistic Regression | 0.761 | 0.352 | 0.252 | 0.784 | 0.274 | 0.211 | SVM | 0.759 | 0.353 | 0.249 | 0.785 | 0.269 | 0.208 | KNN | 0.730 | 0.213 | 0.246 | 0.745 | 0.181 | 0.198 | Baseline (always on time) | 0.500 | 0.000 | 0.115 | 0.500 | 0.000 | 0.071 | Random Forest is best on ROC-AUC for both tasks; the Decision Tree edges it on delay F1 and PR-AUC. No single model wins everything. | 88.5% | accuracy of always predicting &apos;on time&apos; for delay (92.9% for SLA) | 14.7% | of real delays found by KNN, despite 87.5% accuracy | Error view: KNN has the fewest errors (12.5%) but misses 85% of delays; Random Forest misses only 14.7%. | 7
+
+---SLIDE---
+
+07  |  TUNING AND VALIDATION | Tuned and validated, not just fitted | 0.851 | 0.868 | test ROC-AUC, delay | SLA. 5-fold grouped CV: 0.844 | 0.855 | 0.822 | 0.844 | future-data check: train up to 2013, test 2014-2015 | ~80% | recall target; thresholds 0.510 (delay) and 0.487 (SLA) | 191 / 238 | delays caught (precision 0.31, 435 false alarms). SLA: 121 / 148 | 8
+
+---SLIDE---
+
+08  |  SHIPMENT RISK LEVELS | Risk levels match what really happened | How levels are built | Combined risk = average of delay and SLA-breach probability. Cut-offs at the 33rd and 66th percentile of the test shipments give three similar-sized groups (685, 684, 705). | Why is one shipment risky? (SHAP) | The 5 riskiest test shipments (Aurobindo, CIPLA) are pushed up mainly by Country = South Africa, Vendor INCO term = DDP, and large line-item quantity or years 2010-2011. | 9
+
+---SLIDE---
+
+09  |  DELAY DRIVERS | Where delays happen: patterns, not causes | Congo, DRC | 24.9% late, lift 2.17 | Year 2011 | 23.5% late, lift 2.05 | Ocean freight | 17.5% late (Truck 16.1%) | Fulfilled via RDC | 17.2% late vs 11.5% overall | 10
+
+---SLIDE---
+
+10  |  WHAT THE MODEL RELIES ON | What the model relies on | Top features by PR-AUC drop | 1 | Year | 2 | Country | 3 | Fulfill Via | 4 | Vendor INCO Term | 5 | Pack Price | 6 | Vendor group | All one-hot columns of a feature are shuffled together, so Country counts as one feature. | Year matters most, so part of the skill is tied to past years. The time-based check (ROC-AUC 0.822 and 0.844) shows it still holds on newer data. | 11
+
+---SLIDE---
+
+11  |  WHERE THE MODEL GOES WRONG | Where the model goes wrong: the RDC warehouse | Group | Test rows | ROC-AUC | Error rate | External vendors | 1,061 | 0.885 | 8.3% | SCMS from RDC | 1,013 | 0.764 | 38.9% | 12
+
+---SLIDE---
+
+12  |  RECOMMENDATIONS AND LIMITATIONS | Recommendations and limitations | Recommendations | 1 | Monitor CIPLA, Aurobindo and Orgenics, the only HIGH-risk vendors | 2 | Review RDC shipments to Congo (DRC), Burundi, Rwanda, Mozambique | 3 | Use the model as a screening tool: about 80% of delays caught, about 7 in 10 alerts false | 4 | Do not trust it for RDC shipments until improved | 5 | Record the real reason for every delay | Limitations | 1 | No delay-reason column, so drivers, not causes | 2 | No quality or communication data, score covers timing only | 3 | 7-day SLA and 50/30/20 weights are my own choices | 4 | Only 20 vendors scored; vendor-level test results are noisy | 5 | Year is an important feature, tied to past years | Conclusion:  | Random Forest ranks risky shipments well (ROC-AUC about 0.85-0.87), but use its alerts as a screening signal, not a guaranteed forecast. | 13

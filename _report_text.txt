@@ -1,0 +1,1112 @@
+THAPAR INSTITUTE OF ENGINEERING AND TECHNOLOGY
+Patiala, Punjab, India
+A Machine Learning Project Report on
+Vendor Reliability and Delay Risk Prediction using SCMS Shipment Data
+Scoring vendors, predicting shipment delays and SLA breaches, and explaining delay risk
+Submitted by
+Rhythm  
+[Full name as per college records]
+Roll Number: 
+[Enter roll number]
+(Add other team members and roll numbers here, if any)
+Supervisor
+[Supervisor name and designation]
+Department of Computer Science and Engineering
+Thapar Institute of Engineering and Technology, Patiala
+November 2026
+Abstract
+Organisations that depend on many external vendors need an objective way to judge which suppliers deliver on time and which shipments are likely to arrive late. This project builds such a system using the public SCMS Delivery History dataset, which contains 10,324 health-commodity shipments from 2006 to 2015. Delay, delay days and a Service Level Agreement (SLA) breach, defined as more than seven days late, were derived from the delivery dates. A 0 to 100 reliability score was computed for 20 external vendors, and a weight sensitivity test showed that the ranking is stable. Five machine learning models (Random Forest, Decision Tree, Logistic Regression, KNN and SVM) were compared with a majority-class baseline using a train/test split grouped by delivery to prevent leakage. The tuned Random Forest achieved a test ROC-AUC of 0.851 for delay and 0.868 for SLA breach, and its LOW, MEDIUM and HIGH risk levels matched real delay rates of 0.7%, 5.0% and 28.2%. The model performs worse on shipments from SCMS&apos;s own warehouse, and the delay drivers are reported as patterns, not proven causes.
+Keywords:
+ vendor reliability, delay prediction, SLA breach, Random Forest, supply chain, SHAP, imbalanced data.
+Table of Contents
+Abstract
+	i
+Table of Contents
+	ii
+List of Figures
+	iii
+List of Tables
+	iii
+Chapter 1: Introduction
+	1
+1.1 Background and Overview of the Project
+	1
+1.2 Problem Statement
+	1
+1.3 Objectives of the Project
+	1
+1.4 Scope and Applications
+	2
+Chapter 2: Literature Review
+	3
+2.1 Overview of Existing Approaches
+	3
+2.2 Review of Relevant Research Papers / Existing Solutions
+	3
+2.3 Limitations of Existing Approaches
+	4
+Chapter 3: Dataset Description and Preprocessing
+	5
+3.1 Dataset Source and Description
+	5
+3.2 Dataset Features and Characteristics
+	5
+3.3 Data Preprocessing Techniques
+	6
+3.4 Exploratory Data Analysis (EDA) and Visualizations
+	7
+Chapter 4: Proposed Methodology
+	9
+4.1 Overall System Architecture / Workflow Diagram
+	9
+4.2 Machine Learning Algorithms Used
+	9
+4.3 Brief Explanation of Selected Algorithms
+	10
+4.4 Model Training and Testing Strategy
+	10
+Chapter 5: Implementation
+	12
+5.1 Tools, Technologies, and Libraries Used
+	12
+5.2 Implementation Steps
+	12
+5.3 Model Training and Hyperparameter Settings
+	13
+5.4 Implementation Screenshots / Outputs
+	13
+Chapter 6: Results and Performance Evaluation
+	14
+6.1 Performance Evaluation Metrics
+	14
+6.2 Experimental Results
+	14
+6.3 Comparison of Different Models
+	18
+6.4 Graphical Representation and Discussion of Results
+	19
+Chapter 7: Conclusion and Future Scope
+	22
+7.1 Summary of the Project
+	22
+7.2 Key Findings and Achievements
+	22
+7.3 Limitations of the Project
+	22
+7.4 Future Scope and Improvements
+	23
+References
+	24
+Appendix
+	25
+Appendix A: Source Code and Repository
+	25
+Appendix B: SHAP Explanation of the Five Riskiest Test Shipments
+	25
+Appendix C: Key Definitions Used in the Code
+	25
+List of Figures
+Figure 3.1: Distribution of Delay_Days and the four delivery outcome classes
+	7
+Figure 3.2: Delay rate by country (top 12 by volume), by scheduled year and by shipment mode
+	8
+Figure 4.1: Workflow of the vendor reliability and delay risk prediction system
+	9
+Figure 6.1: ROC curves of the five models: (left) delay prediction, (right) SLA-breach prediction
+	18
+Figure 6.2: Vendor reliability score, SLA breach rate and average late days for the 20 scored vendors
+	19
+Figure 6.3: Vendor risk score (100 minus reliability score) with the fixed cut-offs at 2 and 8
+	20
+Figure 6.4: Real delay and SLA-breach rates of unseen test shipments in each predicted risk level
+	20
+Figure 6.5: Top 12 Random Forest feature importances for the delay model (left) and the SLA-breach model (right)
+	20
+Figure 6.6: Permutation importance: drop in test PR-AUC when a feature is shuffled (delay model)
+	21
+Figure 6.7: Actual versus predicted delay rate for external vendors and SCMS from RDC, and the RDC delay hotspots
+	21
+List of Tables
+Table 2.1: Key references and how they were used in this project
+	4
+Table 3.1: Original columns of the SCMS Delivery History dataset, by group
+	6
+Table 3.2: Target variables created from the delivery dates
+	6
+Table 4.1: Algorithms compared and their key settings
+	9
+Table 5.1: Tools and libraries
+	12
+Table 5.2: Hyperparameter search and selected values for the tuned Random Forest
+	13
+Table 6.1: Reliability score and risk level of the 20 scored external vendors
+	14
+Table 6.2: Weight sensitivity check of the reliability score
+	15
+Table 6.3: Tuned Random Forest: cross-validation, test results and threshold performance
+	16
+Table 6.4: Real outcomes of test shipments by predicted risk level
+	16
+Table 6.5: Groups with the highest late rate (groups with at least 100 shipments)
+	17
+Table 6.6: Permutation importance of the delay model (drop in test PR-AUC when the feature is shuffled)
+	17
+Table 6.7: Model performance on external vendors versus SCMS from RDC (delay model, test set)
+	17
+Table 6.8: Model comparison for delay prediction (test set)
+	18
+Table 6.9: Model comparison for SLA-breach prediction (test set)
+	18
+Table 6.10: Error analysis of the delay models at the default cut-off
+	19
+Table B.1: SHAP explanation of the five riskiest test shipments
+	25
+Chapter 1: Introduction
+1.1 Background and Overview of the Project
+Modern organisations rarely produce everything themselves. They buy goods and services from many external vendors, and their own operations depend on those vendors delivering what was promised, when it was promised. A late delivery can stop a production line, leave a health centre without medicine, or raise costs through emergency freight. Deciding which vendors can be trusted, and which individual shipments need extra attention, is therefore an important business problem.
+A Service Level Agreement (SLA) is the formal promise a vendor makes about the timeliness and quality of its service. Comparing the promised delivery date with the actual delivery date is the most direct way to check whether that promise was kept. In many organisations this comparison is still done by hand, or only after a problem has already happened.
+This project applies machine learning to the public SCMS Delivery History dataset [14], which records 10,324 shipments of health commodities supplied through the USAID / PEPFAR supply chain programme between 2006 and 2015. Using only the scheduled and actual delivery dates and the details known before a shipment leaves, the project (i) builds a transparent 0 to 100 reliability score for each vendor, (ii) predicts whether a shipment will be late and whether it will breach the SLA, (iii) groups shipments into LOW, MEDIUM and HIGH risk, (iv) explains why individual shipments are risky, and (v) looks for the kinds of shipments that are late more often.
+1.2 Problem Statement
+Given historical shipment records, how can a company (a) measure how reliable each vendor has been, (b) predict, before delivery, which shipments are likely to arrive late or breach the SLA, and (c) understand which kinds of shipments tend to be late, while using only information that is known before the delivery takes place?
+The problem is difficult for four reasons. First, only about 11.5% of shipments are late, so the data is strongly imbalanced and plain accuracy is misleading. Second, many rows belong to the same delivery, so an ordinary random train/test split would place near-identical rows on both sides and inflate the scores. Third, about half of the rows come from SCMS&apos;s own warehouse (called SCMS from RDC), which is not an outside vendor and behaves very differently. Fourth, the dataset has no recorded delay reason, no quality (revision) data and no communication data.
+1.3 Objectives of the Project
+Create the targets Delay_Days, Delayed and SLA_Breach from the scheduled and actual delivery dates.
+Build and validate a vendor reliability score and vendor risk levels for external vendors.
+Compare five machine learning algorithms (Random Forest, Decision Tree, Logistic Regression, KNN and SVM) with a majority-class baseline for delay prediction and SLA-breach prediction.
+Evaluate honestly: split by delivery, tune with grouped cross-validation, choose the decision threshold on training data only, use the test set once, and add a time-based check.
+Convert predicted probabilities into LOW, MEDIUM and HIGH shipment risk levels and explain risky shipments with SHAP.
+Find the factors associated with delays and analyse where the model performs poorly.
+1.4 Scope and Applications
+Scope.
+ The project covers delivery timing only. It uses one dataset, one definition of SLA breach (more than 7 days late, an assumption that can be changed in the code through the constant SLA_GRACE_DAYS), and binary prediction targets. The delay-driver analysis reports patterns in the data and does not claim to prove causes. Only external vendors with at least 30 shipments are scored.
+Applications.
+ The same approach can be used in a company that works with many vendors or freelancers:
+Vendor selection and review:
+ compare vendors using one transparent score instead of opinions.
+SLA monitoring:
+ track the share of deliveries that breach the agreed limit for each vendor.
+Early warning:
+ flag high-risk shipments before they leave so planners can add buffer time or follow up.
+Procurement planning:
+ find countries, shipping modes and delivery terms that need extra lead time.
+Internal audit:
+ compare an organisation&apos;s own warehouse against its external suppliers.
+Chapter 2: Literature Review
+2.1 Overview of Existing Approaches
+Work related to this project falls into four groups.
+Supplier scorecards.
+ The traditional way to judge a vendor is a weighted scorecard that combines measures such as on-time delivery, quality and cost into one number. Scorecards are simple and transparent, but they look backwards: they describe what a vendor did, not what its next shipment will do.
+Artificial intelligence in supply chain risk management.
+ Baryannis et al. [1] reviewed how AI and machine learning have been applied to risk management in supply chains, including the identification, assessment and prediction of risks. Their review shows that data-driven prediction is an active area, and that supervised learning is a natural fit when historical outcomes are available.
+Delay and late-delivery prediction.
+ Predicting whether a delivery will be late is a binary classification problem. Tree-based ensembles such as Random Forest [2] are popular for this kind of tabular data because they handle mixed numeric and categorical inputs and non-linear relationships without much manual tuning. Simpler models such as logistic regression [12], decision trees [9], k-nearest neighbours [11] and support vector machines [10] are often used as comparison points.
+Explainable machine learning.
+ Business users rarely accept a risk score without a reason. SHAP [3] explains an individual prediction by showing how much each feature pushed the prediction up or down, which is how this project explains risky shipments.
+2.2 Review of Relevant Research Papers / Existing Solutions
+Table 2.1 summarises the references that shaped the design of this project. Several of them concern evaluation practice rather than supply chains, because the main risk in a project like this is producing results that look good but would not hold up on new data.
+Table 2.1: 
+Key references and how they were used in this project
+Ref.
+Contribution
+How it is used here
+[1]
+Survey of AI and machine learning methods for supply chain risk management.
+Motivates predicting shipment delay risk with supervised learning.
+[2]
+Introduces Random Forest, an ensemble of randomised decision trees.
+Main model for delay and SLA-breach prediction.
+[3]
+SHAP, a method to explain individual predictions of any model.
+Explains why the riskiest test shipments are risky.
+[4]
+Shows that precision-recall plots are more informative than ROC plots on imbalanced data.
+PR-AUC is reported next to ROC-AUC; the PR baseline equals the share of positives.
+[5]
+Describes data leakage: using information in training that would not be available at prediction time.
+Delivery date and Delay_Days are never used as inputs.
+[6]
+Shows that random cross-validation can overestimate performance when data points are grouped or related.
+Split and cross-validation are grouped by delivery (ASN/DN number).
+[7]
+The scikit-learn machine learning library.
+All models, splitting, tuning and metrics.
+[14]
+The USAID SCMS Delivery History dataset.
+The only data source of the project.
+2.3 Limitations of Existing Approaches
+The approaches described above, and many simple projects built on similar data, share a number of weaknesses that this project tries to avoid:
+Static scores.
+ Weighted scorecards describe the past and do not predict the next delivery. They also depend on weights chosen by the analyst, and the effect of those weights is rarely tested. This project tests the weights with a sensitivity check.
+Misleading accuracy.
+ When only about one shipment in nine is late, a model that always predicts &quot;on time&quot; is about 89% accurate. Reporting accuracy alone hides this [4].
+Leaky validation.
+ A random split puts rows of the same delivery in both training and test sets, and using delivery outcomes as inputs gives unrealistically good scores [5], [6].
+Black-box output.
+ A probability with no explanation is hard to act on.
+Mixing internal and external suppliers.
+ Treating an organisation&apos;s own warehouse as a vendor distorts vendor rankings.
+No recorded delay reason.
+ Without reasons, only patterns (not causes) can be reported, and this must be stated clearly.
+Chapter 3: Dataset Description and Preprocessing
+3.1 Dataset Source and Description
+The data is the SCMS Delivery History dataset, published by USAID and available publicly on Kaggle and Data.gov [14]. It records shipments of health commodities (mostly HIV/AIDS treatment and test kits) delivered to countries supported by the PEPFAR supply chain programme. The CSV file was loaded directly into the notebook from a public GitHub copy [15]. Only the raw CSV is used.
+The dataset has 
+10,324 rows and 33 columns
+. Scheduled delivery dates run from May 2006 to December 2015. The rows cover 43 countries, 73 vendors and 7,030 distinct deliveries (ASN/DN numbers), so on average more than one row belongs to each delivery. About 83% of rows are antiretroviral (ARV) products and 17% are rapid diagnostic tests (HRDT), with a handful of other product groups. Air is the most common shipping mode (6,113 rows), followed by Truck (2,830), Air Charter (650) and Ocean (371); the mode is missing for 360 rows.
+An important feature of the data is the vendor value 
+SCMS from RDC
+. This is SCMS&apos;s own Regional Distribution Centre warehouse and not an outside vendor. It accounts for 5,404 rows (52.3% of the data), and the column Fulfill Via takes the value From RDC for exactly the same rows. Because it behaves differently from external vendors, it is analysed separately in several places.
+3.2 Dataset Features and Characteristics
+Table 3.1 groups the 33 original columns by meaning. The dataset does not contain ready-made delay columns, so the targets in Table 3.2 were created for this project.
+Table 3.1: 
+Original columns of the SCMS Delivery History dataset, by group
+Group
+Columns
+Used as model input?
+Identifiers
+ID, Project Code, PQ #, PO / SO #, ASN/DN #
+No (ASN/DN # is used only to group the split)
+Place and terms
+Country, Managed By, Fulfill Via, Vendor INCO Term, Shipment Mode
+Country, Fulfill Via, INCO Term, Shipment Mode
+Dates
+PQ First Sent to Client Date, PO Sent to Vendor Date, Scheduled Delivery Date, Delivered to Client Date, Delivery Recorded Date
+Only month and year of the scheduled date. Delivered and Recorded dates are outcomes and are never used.
+Product
+Product Group, Sub Classification, Item Description, Molecule/Test Type, Brand, Dosage, Dosage Form
+Product Group, Sub Classification, Dosage Form
+Commercial
+Unit of Measure (Per Pack), Line Item Quantity, Line Item Value, Pack Price, Unit Price, Manufacturing Site, First Line Designation
+All except Manufacturing Site
+Weight and cost
+Weight (Kilograms), Freight Cost (USD), Line Item Insurance (USD)
+Weight and Insurance
+Vendor
+Vendor
+Yes, as Vendor_Group (top 15 vendors plus Other)
+Table 3.2: 
+Target variables created from the delivery dates
+Variable
+Definition
+Share of shipments
+Delay_Days
+Delivered to Client Date minus Scheduled Delivery Date (negative = early)
+Range -372 to +192 days
+Delayed
+1 if Delay_Days is greater than 0
+11.5% (1,186 rows)
+SLA_Breach
+1 if Delay_Days is greater than 7 (one week grace; an assumption)
+7.4% (766 rows)
+Late_Days
+Delay_Days limited to 0 to 30 (early = 0, outliers capped at 30)
+Used only in the reliability score
+Characteristics.
+ About 27.3% of shipments arrive early, 61.3% exactly on schedule, and 11.5% late. The delay targets are therefore strongly imbalanced. A small number of extreme values exist: 903 shipments were delivered more than 30 days before the scheduled date, and 85 more than 60 days after it. Weight is stored as text and could not be converted to a number for 3,952 rows, Line Item Insurance is missing for 287 rows, and Shipment Mode for 360 rows.
+3.3 Data Preprocessing Techniques
+Date conversion.
+ Scheduled and delivered dates were parsed with the format day-month-year (for example 2-Jun-06) and used to compute Delay_Days.
+Target creation.
+ Delayed, SLA_Breach (threshold set by SLA_GRACE_DAYS = 7) and the capped Late_Days were derived from Delay_Days.
+Leakage control.
+ Delivered to Client Date, Delivery Recorded Date and Delay_Days are results of the delivery and are excluded from the model inputs.
+Weight handling.
+ Weight was converted to numbers (text entries became missing). A flag column Weight_Missing records which rows were missing. After the train/test split, missing weights were filled with the median of the training set only, so no test information influences preprocessing.
+Insurance.
+ Missing Line Item Insurance was filled with 0.
+Vendor grouping.
+ The 15 most frequent vendors were kept as separate groups and all other vendors were merged into Other, which limits the number of one-hot columns. A separate Vendor_Type column marks SCMS from RDC versus External Vendors.
+Encoding.
+ The nine categorical columns were one-hot encoded with pandas get_dummies, giving 113 input columns in total with the ten numeric columns. Rows with a missing Shipment Mode receive zeros in all Shipment Mode columns.
+Scaling.
+ Scaling was not needed for the tree-based models. Logistic Regression, KNN and SVM use a StandardScaler inside a pipeline.
+3.4 Exploratory Data Analysis (EDA) and Visualizations
+Figure 3.1 shows that most shipments are delivered on or before the scheduled date, with a long thin tail of late shipments. Only 420 shipments are late by 1 to 7 days, while 766 are late by more than 7 days, which means that when a shipment is late it is often seriously late.
+Figure 3.1: 
+Distribution of Delay_Days and the four delivery outcome classes
+Figure 3.2 shows how the late rate changes with country, year and shipping mode. Among the twelve countries with the most shipments, the late rate differs strongly. By year, the late rate was close to zero in 2006 to 2009, rose to 15.9% in 2010 and peaked at 23.5% in 2011, dropped to 7.9% in 2012 and was between 11.8% and 17.9% in 2013 to 2015. By shipping mode, Ocean (17.5%) and Truck (16.1%) are late more often than Air Charter (11.5%) and Air (9.6%). Shipments fulfilled from the RDC warehouse are late 17.2% of the time, against 5.3% for direct drop shipments.
+Figure 3.2: 
+Delay rate by country (top 12 by volume), by scheduled year and by shipment mode
+Chapter 4: Proposed Methodology
+4.1 Overall System Architecture / Workflow Diagram
+The overall workflow is shown in Figure 4.1. The dataset is cleaned and the delay targets are created. The cleaned data feeds two analyses that do not need a model (vendor reliability scoring and delay-driver analysis) and the modelling pipeline. In the pipeline the data is split by delivery before any statistics are computed, models are trained and tuned on the training part only, the decision threshold is chosen from cross-validated training predictions, and the untouched test set is used once for the final evaluation. The test predictions are then turned into risk levels and explained.
+Figure 4.1: 
+Workflow of the vendor reliability and delay risk prediction system
+4.2 Machine Learning Algorithms Used
+Five algorithms were compared with a baseline that always predicts the majority class (&quot;on time&quot;). The baseline shows what a model must beat to be useful. The same settings were used for every algorithm so that the comparison is fair (Table 4.1). The Random Forest was additionally tuned (Section 5.3).
+Table 4.1: 
+Algorithms compared and their key settings
+Algorithm
+Type
+Key settings
+Random Forest
+Ensemble of decision trees
+300 trees, min_samples_leaf = 10, class_weight = balanced
+Decision Tree
+Single tree
+min_samples_leaf = 10, class_weight = balanced
+Logistic Regression
+Linear model
+StandardScaler, class_weight = balanced, max_iter = 2000
+KNN
+Distance-based
+StandardScaler, k = 7 neighbours
+SVM
+Linear support vector machine
+StandardScaler, LinearSVC, class_weight = balanced
+Baseline
+Majority class
+DummyClassifier(strategy = prior)
+All models use random_state = 42 where randomness is involved, so the results can be repeated.
+4.3 Brief Explanation of Selected Algorithms
+Random Forest
+ [2] builds many decision trees, each on a random sample of the rows and a random subset of the features, and combines their votes. Averaging many different trees reduces the over-fitting of a single tree. It works with mixed inputs, captures interactions such as country combined with shipping mode, and provides feature importance. Setting class_weight to balanced gives the rare delayed class more weight during training.
+Decision Tree
+ [9] asks a sequence of yes/no questions about the features (for example &quot;is the shipment going to Congo DRC?&quot;) and ends in a prediction. It is easy to read but can over-fit, which is limited here by requiring at least 10 shipments in each leaf.
+Logistic Regression
+ [12] models the log-odds of being late as a weighted sum of the features and converts it to a probability. It is fast and easy to interpret, but it can only represent linear relationships, so it is weaker when effects depend on combinations of features.
+K-Nearest Neighbours (KNN)
+ [11] predicts the majority class among the 7 most similar training shipments. It depends on distances, so the inputs are scaled. On imbalanced data it tends to predict the majority class, which is seen in the results.
+Support Vector Machine (SVM)
+ [10] finds the boundary that separates the two classes with the widest margin. A linear version (LinearSVC) is used for speed. It returns decision scores rather than probabilities, so its ROC-AUC is computed from the scores.
+Supporting techniques.
+ The 
+vendor reliability score
+ is not a machine learning model but a transparent formula: Score = 100 x (0.5 x on-time rate + 0.3 x (1 - SLA breach rate) + 0.2 x (1 - average late days / 30)). 
+SHAP
+ [3] explains single predictions of the Random Forest. 
+Permutation importance
+ shuffles one feature (all of its one-hot columns together) on the test set and measures how much PR-AUC falls; a bigger fall means the model relies on that feature more.
+4.4 Model Training and Testing Strategy
+Split first.
+ The data is split 80/20 with GroupShuffleSplit, grouped by delivery (ASN/DN number), giving 8,250 training rows and 2,074 test rows. The delay rate is 11.5% in both parts and the SLA-breach rate is 7.5% (train) and 7.1% (test).
+Tune on training data only.
+ A grid search over min_samples_leaf (5, 10, 20) and max_depth (8, None) uses grouped 5-fold cross-validation (GroupKFold) and is scored by PR-AUC, because the targets are imbalanced.
+Choose the threshold on training data.
+ Cross-validated training predictions are used to pick the cut-off with the highest precision while still catching at least 80% of the real delays (or breaches). This replaces the default cut-off of 0.5.
+Test once.
+ The tuned model is evaluated on the untouched test set and compared with random guessing (ROC-AUC 0.5, PR-AUC equal to the share of positives).
+Time-based check.
+ As a stricter test, models are trained on shipments scheduled up to 2013 and tested on 2014 and 2015.
+Risk levels.
+ The average of the delay probability and the SLA-breach probability is the shipment risk score. The 33rd and 66th percentile of the test scores separate LOW, MEDIUM and HIGH.
+Chapter 5: Implementation
+5.1 Tools, Technologies, and Libraries Used
+Table 5.1: 
+Tools and libraries
+Tool / library
+Purpose
+Python 3 in Google Colab
+Programming language and notebook environment
+pandas, NumPy
+Loading the CSV, cleaning, grouping, one-hot encoding, numeric work
+Matplotlib, Seaborn
+Charts and ROC curves
+scikit-learn [7]
+Models, GroupShuffleSplit, GroupKFold, GridSearchCV, pipelines, metrics
+SHAP [3]
+Explaining individual shipment predictions
+5.2 Implementation Steps
+Load the CSV (10,324 rows, 33 columns) into a pandas DataFrame.
+Parse the dates, compute Delay_Days, Delayed, SLA_Breach and Late_Days, and print the class shares.
+Compute vendor performance for external vendors with at least 30 shipments and the reliability score; plot the results; test the score with other weights.
+Split the data by delivery; fill missing weights with the training median; one-hot encode the features.
+Train a first-pass Random Forest for Delayed and SLA_Breach and print the classification reports.
+Tune the Random Forest with grouped cross-validation, choose the threshold, evaluate once on the test set and run the time-based check.
+Convert probabilities into LOW / MEDIUM / HIGH shipment risk levels and check them against real outcomes on the test set.
+Explain the five riskiest test shipments with SHAP.
+Train and compare the five algorithms and the baseline; plot ROC curves; run the error analysis.
+Assign vendor risk levels (fixed cut-offs of 2 and 8 on the vendor risk score) and compare model predictions with history per vendor.
+Compute permutation importance, the delay-driver table (late rate and lift) and the RDC country-and-mode analysis.
+5.3 Model Training and Hyperparameter Settings
+The settings of Table 4.1 were used for the model comparison. For the final Random Forest, 200 trees were used during the grid search and 300 trees for the final fit. The grid search selected the same best settings for both targets (Table 5.2). The decision thresholds were 0.510 for delay and 0.487 for SLA breach, chosen to catch at least 80% of real cases.
+Table 5.2: 
+Hyperparameter search and selected values for the tuned Random Forest
+Item
+Delay prediction
+SLA-breach prediction
+Search grid
+min_samples_leaf: 5, 10, 20; max_depth: 8, None
+same
+Cross-validation
+GroupKFold, 5 folds, scoring = PR-AUC
+same
+Best min_samples_leaf
+5
+5
+Best max_depth
+None (unlimited)
+None (unlimited)
+Class weight
+balanced
+balanced
+Decision threshold
+0.510
+0.487
+5.4 Implementation Screenshots / Outputs
+The following outputs are copied from the notebook. They show the class shares after target creation and the tuned model results.
+delayed: 11.5%  |  SLA breach (&gt; 7 days late): 7.4%
+early deliveries: 27.3%  |  exactly on schedule: 61.3%
+unique vendors: 73
+train: 8250 rows | test: 2074 rows
+Delayed | best params: {&apos;max_depth&apos;: None, &apos;min_samples_leaf&apos;: 5} | threshold: 0.510
+5-fold grouped CV : ROC-AUC 0.844 | PR-AUC 0.361
+TEST              : ROC-AUC 0.851 | PR-AUC 0.380
+BASELINE (guess)  : ROC-AUC 0.500 | PR-AUC 0.115
+TEST at threshold : precision 0.305 | recall 0.803 | caught 191/238 | false alarms 435
+
+SLA_Breach | best params: {&apos;max_depth&apos;: None, &apos;min_samples_leaf&apos;: 5} | threshold: 0.487
+5-fold grouped CV : ROC-AUC 0.855 | PR-AUC 0.290
+TEST              : ROC-AUC 0.868 | PR-AUC 0.299
+BASELINE (guess)  : ROC-AUC 0.500 | PR-AUC 0.071
+TEST at threshold : precision 0.219 | recall 0.818 | caught 121/148 | false alarms 431
+Further notebook outputs (charts, comparison tables and SHAP explanations) appear as figures and tables in Chapter 6 and in Appendix B. Screenshots of the Colab notebook can be added to Appendix A.
+Chapter 6: Results and Performance Evaluation
+6.1 Performance Evaluation Metrics
+A shipment predicted late that really is late is a true positive (TP); one predicted late that is not is a false positive (FP, a false alarm); one predicted on time that is late is a false negative (FN, a missed delay); and one predicted on time that is on time is a true negative (TN). The following metrics are used:
+Accuracy
+ = (TP + TN) / all shipments. It is misleading here because always predicting &quot;on time&quot; is 88.5% accurate for delay and 92.9% for SLA breach.
+Precision
+ = TP / (TP + FP): of the shipments flagged as late, the share that really were late.
+Recall
+ = TP / (TP + FN): of the shipments that really were late, the share that was caught.
+F1 score
+: the harmonic mean of precision and recall.
+ROC-AUC
+ [8]: the probability that a randomly chosen late shipment receives a higher score than a randomly chosen on-time shipment (0.5 = random guessing, 1.0 = perfect ranking).
+PR-AUC
+ (average precision) [4]: the area under the precision-recall curve. For a random model it equals the share of positives (0.115 for delay, 0.071 for SLA breach), so it is a stricter measure on imbalanced data.
+6.2 Experimental Results
+Vendor reliability and vendor risk levels
+Twenty external vendors have at least 30 shipments and were scored (Table 6.1). Three vendors (Bristol-Myers Squibb, Micro Labs and Pharmacy Direct) scored a perfect 100. Three vendors are HIGH risk (vendor risk score of 8 or more): CIPLA Limited (reliability 87.9), Aurobindo Pharma Limited (88.0) and Orgenics, Ltd (91.1). Six vendors are MEDIUM and eleven are LOW. The cut-offs of 2 and 8 are fixed values chosen by the author so that a vendor is only called HIGH risk if its score is actually poor, instead of splitting the vendors into equal thirds.
+Table 6.1: 
+Reliability score and risk level of the 20 scored external vendors
+Vendor
+Shipments
+On-time rate
+SLA breach rate
+Avg late days
+Score
+Risk level
+BRISTOL-MYERS SQUIBB
+67
+100.0%
+0.0%
+0.00
+100.0
+LOW
+MICRO LABS LIMITED
+35
+100.0%
+0.0%
+0.00
+100.0
+LOW
+PHARMACY DIRECT
+326
+100.0%
+0.0%
+0.00
+100.0
+LOW
+Trinity Biotech, Plc
+356
+99.7%
+0.3%
+0.08
+99.7
+LOW
+MYLAN LABORATORIES LTD
+317
+99.4%
+0.0%
+0.02
+99.7
+LOW
+HETERO LABS LIMITED
+277
+99.3%
+0.0%
+0.03
+99.6
+LOW
+CHEMBIO DIAGNOSTIC SYSTEMS, INC.
+109
+99.1%
+0.9%
+0.22
+99.1
+LOW
+S. BUYS WHOLESALER
+715
+98.5%
+0.7%
+0.18
+98.9
+LOW
+ABBVIE LOGISTICS
+347
+98.8%
+1.2%
+0.27
+98.9
+LOW
+MERCK SHARP &amp; DOHME IDEA GMBH
+68
+98.5%
+1.5%
+0.43
+98.5
+LOW
+Orasure Technologies Inc.
+56
+98.2%
+1.8%
+0.50
+98.2
+LOW
+ASPEN PHARMACARE
+41
+97.6%
+2.4%
+0.73
+97.6
+MEDIUM
+JSI R&amp;T INSTITUTE, INC.
+38
+97.4%
+2.6%
+0.79
+97.4
+MEDIUM
+Standard Diagnostics, Inc.
+98
+95.9%
+1.0%
+0.44
+97.4
+MEDIUM
+SHANGHAI KEHUA BIOENGINEERING (KHB)
+70
+97.1%
+2.9%
+0.86
+97.1
+MEDIUM
+STRIDES ARCOLAB LIMITED
+93
+95.7%
+2.2%
+0.71
+96.7
+MEDIUM
+EMCURE PHARMACEUTICALS LTD
+41
+95.1%
+4.9%
+1.17
+95.3
+MEDIUM
+Orgenics, Ltd
+754
+87.0%
+5.2%
+1.26
+91.1
+HIGH
+Aurobindo Pharma Limited
+668
+85.9%
+10.2%
+2.79
+88.0
+HIGH
+CIPLA LIMITED
+175
+86.9%
+12.0%
+2.95
+87.9
+HIGH
+Is the score fair?
+ The weights 50/30/20 are the author&apos;s choice, so they were tested. With the weights 40/40/20, 60/20/20 and equal weights, the Spearman rank correlation with the base ranking stays at 0.99 or higher and the five lowest-scoring vendors never change (Table 6.2). The ranking is therefore not an accident of the weights.
+Table 6.2: 
+Weight sensitivity check of the reliability score
+Weights (on-time / SLA / late days)
+Spearman correlation with base
+Top-5 overlap
+Bottom-5 overlap
+40 / 40 / 20
+0.994
+5 of 5
+5 of 5
+60 / 20 / 20
+0.995
+5 of 5
+5 of 5
+Equal weights
+0.991
+4 of 5
+5 of 5
+Tuned prediction models
+Table 6.3 shows the tuned Random Forest. The cross-validated scores and the test scores are close to each other (for example ROC-AUC 0.844 and 0.851 for delay), which means the result is stable and not the luck of one split. Both PR-AUC values are about three to four times higher than random guessing. In the time-based check (trained up to 2013, tested on 2014 and 2015) the ROC-AUC was 0.822 for delay and 0.844 for SLA breach, a small drop, so the model still works on newer data.
+Table 6.3: 
+Tuned Random Forest: cross-validation, test results and threshold performance
+Measure
+Delay
+SLA breach
+5-fold grouped CV: ROC-AUC / PR-AUC
+0.844 / 0.361
+0.855 / 0.290
+Test: ROC-AUC / PR-AUC
+0.851 / 0.380
+0.868 / 0.299
+Random guessing: ROC-AUC / PR-AUC
+0.500 / 0.115
+0.500 / 0.071
+Time-based check (train to 2013, test 2014-15): ROC-AUC
+0.822
+0.844
+At the chosen threshold: precision / recall
+0.305 / 0.803
+0.219 / 0.818
+Real cases caught on the test set
+191 of 238
+121 of 148
+False alarms on the test set
+435
+431
+The price of catching about 80% of problems is many false alarms: about 7 in 10 alerts are false. The model should therefore be used to screen shipments for attention, not as a guaranteed forecast.
+Shipment risk levels and explanations
+On the 2,074 unseen test shipments, the three risk levels separate real outcomes very clearly (Table 6.4 and Figure 6.4). HIGH-risk shipments were really late 28.2% of the time, against 0.7% for LOW. SHAP shows that the five riskiest shipments, all to South Africa and from CIPLA or Aurobindo, are pushed up mainly by the country South Africa, the delivery term DDP (Delivered Duty Paid), and in some cases a very large quantity, the vendor group or the years 2010 and 2011 (Appendix B).
+Table 6.4: 
+Real outcomes of test shipments by predicted risk level
+Risk level
+Test shipments
+Actual delay rate
+Actual SLA-breach rate
+LOW
+685
+0.7%
+0.3%
+MEDIUM
+684
+5.0%
+1.9%
+HIGH
+705
+28.2%
+18.9%
+Delay drivers and permutation importance
+The overall late rate is 11.49%. Table 6.5 lists the groups with the highest lift, where lift is the late rate of the group divided by the overall late rate. These are patterns, not proven causes. Table 6.6 shows which features the final delay model relies on most.
+Table 6.5: 
+Groups with the highest late rate (groups with at least 100 shipments)
+Feature
+Value
+Shipments
+Late rate (%)
+Lift
+Country
+Congo, DRC
+333
+24.92
+2.17
+Year
+2011
+1,011
+23.54
+2.05
+Country
+Mozambique
+631
+18.38
+1.60
+Year
+2013
+1,272
+17.92
+1.56
+Shipment Mode
+Ocean
+371
+17.52
+1.53
+Fulfill Via
+From RDC
+5,404
+17.15
+1.49
+Shipment Mode
+Truck
+2,830
+16.08
+1.40
+Year
+2010
+1,204
+15.86
+1.38
+Country
+Zambia
+683
+15.81
+1.38
+Year
+2014
+1,528
+15.45
+1.34
+Table 6.6: 
+Permutation importance of the delay model (drop in test PR-AUC when the feature is shuffled)
+Rank
+Feature
+PR-AUC drop
+1
+Year
+0.0729
+2
+Country
+0.0638
+3
+Fulfill Via
+0.0461
+4
+Vendor INCO Term
+0.0317
+5
+Pack Price
+0.0296
+6
+Vendor_Group
+0.0276
+7
+Product Group
+0.0191
+8
+Unit Price
+0.0141
+9
+Sub Classification
+0.0129
+10
+Insurance
+0.0106
+Where the model goes wrong: the RDC warehouse
+The model works much better for external vendors than for SCMS&apos;s own warehouse (Table 6.7). For RDC shipments it predicts delays for 52.0% of shipments although only 18.9% were really late, and its error rate is 38.9%. A separate model trained only on external vendors reached a ROC-AUC of 0.888 against 0.885 for the single model, so the weakness lies in the RDC shipments and not in the choice of model. Because external vendors had only 47 real delays and 25 SLA breaches in the test set, vendor-level results are noisy.
+Table 6.7: 
+Model performance on external vendors versus SCMS from RDC (delay model, test set)
+Group
+Test shipments
+Actual delays
+Predicted delays
+ROC-AUC
+Error rate
+External vendors
+1,061
+47 (4.4%)
+99 (9.3%)
+0.885
+8.3%
+SCMS from RDC
+1,013
+191 (18.9%)
+527 (52.0%)
+0.764
+38.9%
+6.3 Comparison of Different Models
+Tables 6.8 and 6.9 compare the five algorithms and the baseline on the same grouped train/test split (first-pass settings of Table 4.1, default cut-off). Random Forest has the best ROC-AUC for both tasks (0.844 for delay, 0.864 for SLA breach). The Decision Tree has the best F1 and PR-AUC for delay (0.439 and 0.392), while Random Forest is best for SLA breach (F1 0.319, PR-AUC 0.286), so no single model wins every measure.
+The baseline and KNN show why accuracy alone misleads: the baseline has the highest accuracy (0.885 and 0.929) but finds no late shipment at all, and KNN has high accuracy but a recall of only 0.147 for delay and 0.122 for SLA breach.
+Table 6.8: 
+Model comparison for delay prediction (test set)
+Model
+Accuracy
+Precision
+Recall
+F1
+ROC-AUC
+PR-AUC
+Random Forest
+0.730
+0.279
+0.853
+0.420
+0.844
+0.356
+Decision Tree
+0.800
+0.324
+0.681
+0.439
+0.801
+0.392
+Logistic Regression
+0.692
+0.232
+0.727
+0.352
+0.761
+0.252
+SVM
+0.689
+0.232
+0.739
+0.353
+0.759
+0.249
+KNN
+0.875
+0.385
+0.147
+0.213
+0.730
+0.246
+Baseline (always on time)
+0.885
+0.000
+0.000
+0.000
+0.500
+0.115
+Table 6.9: 
+Model comparison for SLA-breach prediction (test set)
+Model
+Accuracy
+Precision
+Recall
+F1
+ROC-AUC
+PR-AUC
+Random Forest
+0.741
+0.196
+0.851
+0.319
+0.864
+0.286
+SVM
+0.711
+0.164
+0.743
+0.269
+0.785
+0.208
+Logistic Regression
+0.719
+0.168
+0.743
+0.274
+0.784
+0.211
+Decision Tree
+0.799
+0.205
+0.628
+0.309
+0.760
+0.225
+KNN
+0.921
+0.353
+0.122
+0.181
+0.745
+0.198
+Baseline (always on time)
+0.929
+0.000
+0.000
+0.000
+0.500
+0.071
+Figure 6.1: 
+ROC curves of the five models: (left) delay prediction, (right) SLA-breach prediction
+Table 6.10 shows the error analysis for delay at the default cut-off. KNN makes the fewest errors (12.5%) but misses 85.3% of real delays. Random Forest makes more false alarms but misses only 14.7% of delays. Which model is best depends on whether the business prefers fewer false alarms or fewer missed delays; for early warning, a low miss rate is usually more valuable, which favours Random Forest.
+Table 6.10: 
+Error analysis of the delay models at the default cut-off
+Model
+Total errors
+False positives
+False negatives
+Error rate (%)
+Missed delays (%)
+KNN
+259
+56
+203
+12.49
+85.29
+Decision Tree
+414
+338
+76
+19.96
+31.93
+Random Forest
+560
+525
+35
+27.00
+14.71
+Logistic Regression
+638
+573
+65
+30.76
+27.31
+SVM
+644
+582
+62
+31.05
+26.05
+6.4 Graphical Representation and Discussion of Results
+Figure 6.2 shows the three vendor measures side by side, and Figure 6.3 the vendor risk levels. The three HIGH-risk vendors stand out on all three measures: they have the lowest reliability scores, the highest SLA breach rates (5.2% to 12.0%) and the most average late days (1.3 to 2.9 days).
+Figure 6.2: 
+Vendor reliability score, SLA breach rate and average late days for the 20 scored vendors
+Figure 6.3: 
+Vendor risk score (100 minus reliability score) with the fixed cut-offs at 2 and 8
+Figure 6.4: 
+Real delay and SLA-breach rates of unseen test shipments in each predicted risk level
+Figures 6.5 and 6.6 show what the models rely on. The built-in Random Forest importance (Figure 6.5) is calculated for each one-hot column, so a feature such as country is split into many small bars, and the chart is led by Year and by numeric columns such as price, quantity, insurance and value. The permutation importance (Figure 6.6) shuffles all one-hot columns of a feature together, and therefore shows Year first, followed by Country, Fulfill Via, Vendor INCO Term and Pack Price. Year ranking first in both charts means that part of the model&apos;s skill is tied to the past years in the data. The time-based check (ROC-AUC 0.822 and 0.844) shows that the skill still holds on newer shipments.
+Figure 6.5: 
+Top 12 Random Forest feature importances for the delay model (left) and the SLA-breach model (right)
+Figure 6.6: 
+Permutation importance: drop in test PR-AUC when a feature is shuffled (delay model)
+Figure 6.7: 
+Actual versus predicted delay rate for external vendors and SCMS from RDC, and the RDC delay hotspots
+Discussion.
+ The results support five conclusions. First, the delay and SLA-breach models rank risky shipments far better than chance, and the risk levels agree with what really happened. Second, the Random Forest is the best overall ranker, but a single &quot;best&quot; model does not exist: the Decision Tree is slightly better on delay F1, and KNN looks best on accuracy while being useless for finding delays. Third, many false alarms are the cost of high recall. Fourth, delays are concentrated in certain countries (Congo DRC, Mozambique, Zambia), years (2010, 2011 and 2013), shipping modes (Ocean and Truck) and in shipments fulfilled from the RDC warehouse; within the RDC, Air shipments to Burundi (52.8% late) and Congo DRC (38.0%) and Truck shipments to Rwanda (33.8%) and Mozambique (31.8%) are the worst. Fifth, the model is least reliable for RDC shipments, which are half of the data.
+Chapter 7: Conclusion and Future Scope
+7.1 Summary of the Project
+This project analysed 10,324 shipments from the SCMS Delivery History dataset. Delay and SLA-breach targets were created from the delivery dates; a transparent reliability score was built for 20 external vendors; five machine learning algorithms and a baseline were compared for two prediction tasks using a split grouped by delivery; the best model was tuned, thresholded and tested on unseen data; shipments were grouped into risk levels and explained with SHAP; and delay drivers and model weaknesses were analysed.
+7.2 Key Findings and Achievements
+About 11.5% of shipments are delayed and 7.4% breach the 7-day SLA. Three vendors (CIPLA, Aurobindo and Orgenics) are HIGH risk, six are MEDIUM and eleven are LOW, and the ranking is stable under different weights (rank correlation 0.99 or higher).
+The tuned Random Forest reaches a test ROC-AUC of 0.851 (delay) and 0.868 (SLA breach), against 0.5 for guessing, and 0.822 and 0.844 in the stricter time-based check.
+The Decision Tree has the best delay F1 and PR-AUC, and Random Forest the best SLA-breach F1 and PR-AUC, so no single model wins everything. Accuracy is misleading because always predicting &quot;on time&quot; beats every model on accuracy.
+With the threshold set for about 80% recall, the model finds 191 of 238 late shipments and 121 of 148 SLA breaches, with precision of 0.31 and 0.22.
+The risk levels are useful: real delay rates were 0.7% (LOW), 5.0% (MEDIUM) and 28.2% (HIGH).
+The model works better for external vendors (ROC-AUC 0.885) than for SCMS&apos;s own warehouse (0.764), where it over-predicts delays and is wrong 38.9% of the time.
+7.3 Limitations of the Project
+The dataset has no delay-reason column, so only drivers (patterns) can be reported, not causes.
+There is no quality (revision) or communication data, so the reliability score covers delivery timing only.
+The 7-day SLA limit, the 50/30/20 score weights and the vendor risk cut-offs (2 and 8) are the author&apos;s choices, not business-defined values.
+Only 20 vendors have 30 or more shipments, and the external vendors had few real delays in the test set, so vendor-level results are noisy.
+Year is an important input, so part of the model&apos;s skill is tied to past years.
+Shipment risk levels use percentiles of the test-set scores, which makes the three groups equal in size; in real use, fixed cut-offs set from training data would be needed.
+Alerts have low precision (many false alarms), and the model is weak for RDC shipments.
+7.4 Future Scope and Improvements
+Record the real reason for every delay (customs, transport, documents, supplier) so that causes, and not only patterns, can be studied.
+Add quality (revisions) and communication responsiveness data to make the reliability score more complete.
+Build a separate model for RDC shipments with additional lead-time features, and try gradient boosting methods and probability calibration.
+Try techniques for imbalanced data, such as cost-sensitive learning or SMOTE [13], and predict the number of delay days with a regression model.
+Let the business set the SLA limit and the risk cut-offs, and test the score on data from more than one organisation.
+Deploy the model as a dashboard that flags high-risk shipments before dispatch.
+References
+[1]	
+G. Baryannis, S. Validi, S. Dani, and G. Antoniou, &quot;Supply chain risk management and artificial intelligence: State of the art and future research directions,&quot; 
+Int. J. Prod. Res.
+, vol. 57, no. 7, pp. 2179-2202, 2019.
+[2]	
+L. Breiman, &quot;Random forests,&quot; 
+Mach. Learn.
+, vol. 45, no. 1, pp. 5-32, 2001.
+[3]	
+S. M. Lundberg and S.-I. Lee, &quot;A unified approach to interpreting model predictions,&quot; in 
+Proc. Adv. Neural Inf. Process. Syst. (NeurIPS)
+, vol. 30, 2017.
+[4]	
+T. Saito and M. Rehmsmeier, &quot;The precision-recall plot is more informative than the ROC plot when evaluating binary classifiers on imbalanced datasets,&quot; 
+PLoS ONE
+, vol. 10, no. 3, Art. no. e0118432, 2015.
+[5]	
+S. Kaufman, S. Rosset, C. Perlich, and O. Stitelman, &quot;Leakage in data mining: Formulation, detection, and avoidance,&quot; 
+ACM Trans. Knowl. Discov. Data
+, vol. 6, no. 4, Art. no. 15, 2012.
+[6]	
+D. R. Roberts 
+et al.
+, &quot;Cross-validation strategies for data with temporal, spatial, hierarchical, or phylogenetic structure,&quot; 
+Ecography
+, vol. 40, no. 8, pp. 913-929, 2017.
+[7]	
+F. Pedregosa 
+et al.
+, &quot;Scikit-learn: Machine learning in Python,&quot; 
+J. Mach. Learn. Res.
+, vol. 12, pp. 2825-2830, 2011.
+[8]	
+T. Fawcett, &quot;An introduction to ROC analysis,&quot; 
+Pattern Recognit. Lett.
+, vol. 27, no. 8, pp. 861-874, 2006.
+[9]	
+L. Breiman, J. H. Friedman, R. A. Olshen, and C. J. Stone, 
+Classification and Regression Trees
+. Belmont, CA, USA: Wadsworth, 1984.
+[10]	
+C. Cortes and V. Vapnik, &quot;Support-vector networks,&quot; 
+Mach. Learn.
+, vol. 20, no. 3, pp. 273-297, 1995.
+[11]	
+T. Cover and P. Hart, &quot;Nearest neighbor pattern classification,&quot; 
+IEEE Trans. Inf. Theory
+, vol. 13, no. 1, pp. 21-27, 1967.
+[12]	
+T. Hastie, R. Tibshirani, and J. Friedman, 
+The Elements of Statistical Learning
+, 2nd ed. New York, NY, USA: Springer, 2009.
+[13]	
+N. V. Chawla, K. W. Bowyer, L. O. Hall, and W. P. Kegelmeyer, &quot;SMOTE: Synthetic minority over-sampling technique,&quot; 
+J. Artif. Intell. Res.
+, vol. 16, pp. 321-357, 2002.
+[14]	
+U.S. Agency for International Development (USAID), &quot;SCMS delivery history dataset,&quot; Data.gov and Kaggle. [Online]. Available: https://data.gov (Accessed: Nov. 2026).
+[15]	
+S. Saurav, &quot;MachineLearning&quot; (GitHub repository containing a copy of the SCMS dataset CSV). [Online]. Available: https://github.com/swapnilsaurav/MachineLearning (Accessed: Nov. 2026).
+Appendix
+Appendix A: Source Code and Repository
+Source code (Google Colab notebook): 
+[paste your GitHub repository / Colab link here]
+Dataset: SCMS Delivery History dataset [14], loaded from [15]. The notebook is Vendor_Project_ML_Final_fixed.ipynb. Additional screenshots of the notebook can be inserted below this line.
+Appendix B: SHAP Explanation of the Five Riskiest Test Shipments
+Table B.1 lists the five test shipments with the highest combined risk score. For each, the three features that pushed the delay risk up the most are shown (SHAP value in brackets).
+Table B.1: 
+SHAP explanation of the five riskiest test shipments
+Shipment ID
+Country / mode / vendor
+Risk score
+Actually late?
+Top three drivers (SHAP)
+55322
+South Africa / Air / Aurobindo
+0.89
+Yes (50 days)
+Country = South Africa (+0.053); INCO term DDP (+0.048); Quantity 31,680 (+0.042)
+51803
+South Africa / Ocean / Aurobindo
+0.89
+No (0 days)
+Country = South Africa (+0.056); INCO term DDP (+0.045); Vendor group Aurobindo (+0.042)
+17944
+South Africa / Air / CIPLA
+0.88
+Yes (10 days)
+Country = South Africa (+0.061); INCO term DDP (+0.049); Quantity 47,625 (+0.043)
+72420
+South Africa / Ocean / Aurobindo
+0.87
+No (0 days)
+Country = South Africa (+0.056); INCO term DDP (+0.046); Year 2011 (+0.042)
+18053
+South Africa / Air / CIPLA
+0.86
+No (0 days)
+Country = South Africa (+0.062); INCO term DDP (+0.053); Year 2010 (+0.038)
+Three of the five riskiest shipments were not actually late, which is consistent with the modest precision reported in Chapter 6.
+Appendix C: Key Definitions Used in the Code
+SLA_GRACE_DAYS = 7
+Delay_Days = Delivered to Client Date - Scheduled Delivery Date
+Delayed    = 1 if Delay_Days &gt; 0
+SLA_Breach = 1 if Delay_Days &gt; SLA_GRACE_DAYS
+Late_Days  = Delay_Days limited to the range 0..30
+reliability_score = 100 * (0.5*on_time_rate + 0.3*(1 - sla_breach_rate) + 0.2*(1 - avg_late_days/30))
+vendor_risk_score = 100 - reliability_score   (HIGH &gt;= 8, MEDIUM 2 to 8, LOW &lt; 2)
